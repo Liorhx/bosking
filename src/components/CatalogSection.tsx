@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { ProductCard } from "@/components/ProductCard";
+import { FadeInUp } from "@/components/motion/MotionPrimitives";
 import type { Product } from "@/types";
 
 export function CatalogSection({ products }: { products: Product[] }) {
@@ -22,7 +24,7 @@ export function CatalogSection({ products }: { products: Product[] }) {
       id="collection"
       className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10"
     >
-      <div className="flex flex-col justify-between gap-4 border-b border-[#2a241d] pb-4 md:flex-row md:items-end">
+      <FadeInUp className="flex flex-col justify-between gap-4 border-b border-[#2a241d] pb-4 md:flex-row md:items-end">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
             The Collection
@@ -33,27 +35,40 @@ export function CatalogSection({ products }: { products: Product[] }) {
         </div>
 
         <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium tracking-wide transition ${
-                selectedCategory === cat
-                  ? "border-[#c8a46b] bg-[#c8a46b] text-[#0b0a09]"
-                  : "border-[#2a241d] bg-[#141210] text-[#cbb896] hover:border-[#c8a46b]/50"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+          {categories.map((cat) => {
+            const active = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`relative shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium tracking-wide transition ${
+                  active
+                    ? "border-[#c8a46b] text-[#0b0a09]"
+                    : "border-[#2a241d] bg-[#141210] text-[#cbb896] hover:border-[#c8a46b]/50"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="boskingActiveCategory"
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                    className="absolute inset-0 rounded-full bg-[#c8a46b]"
+                  />
+                )}
+                <span className="relative z-10">{cat}</span>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </FadeInUp>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-        {filtered.map((product) => (
-          <ProductCard key={product.id} product={product} />
+      <motion.div
+        layout
+        className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
+      >
+        {filtered.map((product, idx) => (
+          <ProductCard key={product.id} product={product} index={idx} />
         ))}
-      </div>
+      </motion.div>
     </section>
   );
 }

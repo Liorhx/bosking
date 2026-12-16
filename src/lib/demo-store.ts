@@ -34,7 +34,7 @@ const INITIAL_PRODUCTS: Product[] = [
         size_ml: "100ml",
         sku: "BK-SN-100",
         price_inr: 2999,
-        compare_at_inr: 3699,
+        compare_at_inr: 3698,
         stock: 65,
       },
       {

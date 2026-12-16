@@ -335,7 +335,7 @@ insert into public.product_variants (product_id, size_ml, sku, price_inr, compar
 select p.id, v.size_ml, v.sku, v.price_inr, v.compare_at_inr, v.stock
 from public.products p
 join (values
-  ('bosking-sniper', '100ml', 'BK-SN-100', 2999, 3699, 65),
+  ('bosking-sniper', '100ml', 'BK-SN-100', 2999, 3698, 65),
   ('bosking-sniper', '50ml', 'BK-SN-50', 1899, 2399, 80),
   ('bosking-royal-oud', '50ml', 'BK-RO-50', 2299, 2799, 45),
   ('bosking-royal-oud', '100ml', 'BK-RO-100', 3499, 4199, 32),

@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Menu, PackageSearch, ShieldCheck, ShoppingBag, User, X } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
+import { OfferCountdownBar } from "@/components/OfferCountdownBar";
 import { createClient } from "@/lib/supabase/client";
 
 export function Navbar() {
@@ -48,9 +50,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#2a241d] bg-[#0b0a09]/95 backdrop-blur-md">
-      <div className="bg-[#16120e] px-3 py-1 text-center text-[10px] tracking-[0.14em] text-[#d6ba88] uppercase sm:text-[11px]">
-        Free Shipping Above ₹1,499 · Authentic Luxury Fragrances
-      </div>
+      <OfferCountdownBar />
 
       <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-2.5 sm:px-6 sm:py-3">
         <Link
@@ -95,7 +95,9 @@ export function Navbar() {
             </span>
           </Link>
 
-          <button
+          <motion.button
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.94 }}
             onClick={openCart}
             className="relative flex items-center gap-1.5 rounded-full bg-[#c8a46b] px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#0b0a09] transition hover:bg-[#ead09a] sm:px-4 sm:py-2"
           >
@@ -106,7 +108,7 @@ export function Navbar() {
                 {totalItems}
               </span>
             )}
-          </button>
+          </motion.button>
 
           <button
             onClick={() => setMobileOpen((v) => !v)}
@@ -118,40 +120,48 @@ export function Navbar() {
         </div>
       </div>
 
-      {mobileOpen && (
-        <div className="border-t border-[#2a241d] bg-[#110f0d] px-4 py-3 md:hidden">
-          <div className="flex flex-col gap-2 text-sm text-[#e6dccb]">
-            <Link
-              href="/#collection"
-              onClick={() => setMobileOpen(false)}
-              className="py-1 hover:text-[#ead09a]"
-            >
-              Fragrances
-            </Link>
-            <Link
-              href="/track"
-              onClick={() => setMobileOpen(false)}
-              className="py-1 hover:text-[#ead09a]"
-            >
-              Track Order &amp; Verify Bottle
-            </Link>
-            <Link
-              href={userEmail ? "/account" : "/login"}
-              onClick={() => setMobileOpen(false)}
-              className="py-1 hover:text-[#ead09a]"
-            >
-              {userEmail ? "My Account" : "Login / Sign Up (Google & Email OTP)"}
-            </Link>
-            <Link
-              href="/admin"
-              onClick={() => setMobileOpen(false)}
-              className="py-1 hover:text-[#ead09a]"
-            >
-              Admin Dashboard
-            </Link>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="overflow-hidden border-t border-[#2a241d] bg-[#110f0d] md:hidden"
+          >
+            <div className="flex flex-col gap-2 px-4 py-3 text-sm text-[#e6dccb]">
+              <Link
+                href="/#collection"
+                onClick={() => setMobileOpen(false)}
+                className="py-1 hover:text-[#ead09a]"
+              >
+                Fragrances
+              </Link>
+              <Link
+                href="/track"
+                onClick={() => setMobileOpen(false)}
+                className="py-1 hover:text-[#ead09a]"
+              >
+                Track Order &amp; Verify Bottle
+              </Link>
+              <Link
+                href={userEmail ? "/account" : "/login"}
+                onClick={() => setMobileOpen(false)}
+                className="py-1 hover:text-[#ead09a]"
+              >
+                {userEmail ? "My Account" : "Login / Sign Up (Google & Email OTP)"}
+              </Link>
+              <Link
+                href="/admin"
+                onClick={() => setMobileOpen(false)}
+                className="py-1 hover:text-[#ead09a]"
+              >
+                Admin Dashboard
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import {
   CheckCircle2,
   ExternalLink,
@@ -10,6 +11,7 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
+import { LUXURY_EASE } from "@/components/motion/MotionPrimitives";
 import {
   TRACKING_STEPS,
   formatINR,
@@ -228,25 +230,52 @@ function TrackContent() {
                 This order has been cancelled.
               </div>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                {TRACKING_STEPS.map((s, idx) => {
-                  const done = idx <= currentStepIdx;
-                  return (
-                    <div
-                      key={s.key}
-                      className={`rounded-xl border p-3 text-xs transition ${
-                        done
-                          ? "border-[#c8a46b] bg-[#c8a46b]/15 text-[#ead09a]"
-                          : "border-[#2a241d] bg-[#0b0a09] text-[#6d6253]"
-                      }`}
-                    >
-                      <p className="font-semibold">{s.label}</p>
-                      <p className="mt-1 text-[10px] opacity-80">
-                        {done ? "Completed" : "Pending"}
-                      </p>
-                    </div>
-                  );
-                })}
+              <div className="space-y-3">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#241e18]">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{
+                      width: `${Math.max(
+                        8,
+                        ((currentStepIdx + 1) / TRACKING_STEPS.length) * 100
+                      )}%`,
+                    }}
+                    transition={{ duration: 0.7, ease: LUXURY_EASE }}
+                    className="h-full rounded-full bg-gradient-to-r from-[#8f6d34] via-[#c8a46b] to-[#ead09a]"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                  {TRACKING_STEPS.map((s, idx) => {
+                    const done = idx <= currentStepIdx;
+                    const isCurrent = idx === currentStepIdx;
+                    return (
+                      <motion.div
+                        key={s.key}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: idx * 0.06, duration: 0.35 }}
+                        className={`rounded-xl border p-3 text-xs transition ${
+                          done
+                            ? "border-[#c8a46b] bg-[#c8a46b]/15 text-[#ead09a]"
+                            : "border-[#2a241d] bg-[#0b0a09] text-[#6d6253]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1.5">
+                          <p className="font-semibold">{s.label}</p>
+                          {isCurrent && (
+                            <span className="relative flex h-2 w-2">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#ead09a] opacity-75" />
+                              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#ead09a]" />
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-[10px] opacity-80">
+                          {isCurrent ? "Current Stage" : done ? "Completed" : "Pending"}
+                        </p>
+                      </motion.div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
