@@ -1,0 +1,141 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import type { CartItem } from "@/types";
+
+interface CartContextValue {
+  items: CartItem[];
+  isOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
+  addItem: (item: Omit<CartItem, "quantity">, qty?: number) => void;
+  updateQuantity: (variantId: string, quantity: number) => void;
+  removeItem: (variantId: string) => void;
+  clearCart: () => void;
+  totalItems: number;
+  subtotalInr: number;
+}
+
+const CartContext = createContext<CartContextValue | null>(null);
+const STORAGE_KEY = "bosking_cart_v1";
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          setItems(JSON.parse(saved) as CartItem[]);
+        }
+      } catch {
+        // ignore storage errors
+      }
+      setHydrated(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // ignore storage errors
+    }
+  }, [items, hydrated]);
+
+  const openCart = useCallback(() => setIsOpen(true), []);
+  const closeCart = useCallback(() => setIsOpen(false), []);
+
+  const addItem = useCallback(
+    (item: Omit<CartItem, "quantity">, qty = 1) => {
+      setItems((prev) => {
+        const existing = prev.find((i) => i.variantId === item.variantId);
+        if (existing) {
+          return prev.map((i) =>
+            i.variantId === item.variantId
+              ? { ...i, quantity: Math.min(20, i.quantity + qty) }
+              : i
+          );
+        }
+        return [...prev, { ...item, quantity: qty }];
+      });
+      setIsOpen(true);
+    },
+    []
+  );
+
+  const updateQuantity = useCallback((variantId: string, quantity: number) => {
+    if (quantity <= 0) {
+      setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+      return;
+    }
+    setItems((prev) =>
+      prev.map((i) =>
+        i.variantId === variantId
+          ? { ...i, quantity: Math.min(20, quantity) }
+          : i
+      )
+    );
+  }, []);
+
+  const removeItem = useCallback((variantId: string) => {
+    setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setItems([]);
+  }, []);
+
+  const totalItems = useMemo(
+    () => items.reduce((sum, i) => sum + i.quantity, 0),
+    [items]
+  );
+
+  const subtotalInr = useMemo(
+    () => items.reduce((sum, i) => sum + i.priceInr * i.quantity, 0),
+    [items]
+  );
+
+  return (
+    <CartContext.Provider
+      value={{
+        items,
+        isOpen,
+        openCart,
+        closeCart,
+        addItem,
+        updateQuantity,
+        removeItem,
+        clearCart,
+        totalItems,
+        subtotalInr,
+      }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart(): CartContextValue {
+  const ctx = useContext(CartContext);
+  if (!ctx) {
+    throw new Error("useCart must be used within CartProvider");
+  }
+  return ctx;
+}

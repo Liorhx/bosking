@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#302413"/>
+      <stop offset="100%" stop-color="#0D0B08"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A6742E" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#D9A44F" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#5E3E14" stop-opacity="0.94"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9A7638"/>
+      <stop offset="50%" stop-color="#F2DBA5"/>
+      <stop offset="100%" stop-color="#8A672D"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="480" fill="url(#bg)"/>
+  <ellipse cx="200" cy="412" rx="110" ry="16" fill="#000" fill-opacity="0.55"/>
+  <rect x="166" y="72" width="68" height="62" rx="6" fill="url(#gold)"/>
+  <rect x="176" y="134" width="48" height="18" fill="#1F180D" stroke="#EAD09A" stroke-width="1.5"/>
+  <rect x="108" y="152" width="184" height="248" rx="18" fill="url(#glass)" stroke="#F2DBA5" stroke-width="1.8" stroke-opacity="0.6"/>
+  <rect x="132" y="218" width="136" height="122" rx="4" fill="#120F0A" stroke="url(#gold)" stroke-width="1.5"/>
+  <text x="200" y="254" text-anchor="middle" fill="#F2DBA5" font-family="Georgia, serif" font-size="20" letter-spacing="5">BOSKING</text>
+  <line x1="154" y1="268" x2="246" y2="268" stroke="#EAD09A" stroke-width="0.8" stroke-opacity="0.7"/>
+  <text x="200" y="294" text-anchor="middle" fill="#FFF8EB" font-family="Georgia, serif" font-size="13" letter-spacing="2">SAFFRON MIST</text>
+  <text x="200" y="318" text-anchor="middle" fill="#D5BC8A" font-family="sans-serif" font-size="9" letter-spacing="2">EXTRAIT DE PARFUM</text>
+</svg>

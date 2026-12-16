@@ -1,0 +1,126 @@
+export type TrackingStatus =
+  | "placed"
+  | "confirmed"
+  | "packed"
+  | "shipped"
+  | "out_for_delivery"
+  | "delivered"
+  | "cancelled";
+
+export type PaymentMethod = "razorpay" | "cashfree" | "cod";
+export type PaymentStatus = "pending" | "paid" | "failed" | "cod_pending";
+
+export interface ProductVariant {
+  id: string;
+  product_id: string;
+  size_ml: string;
+  sku: string;
+  price_inr: number;
+  compare_at_inr: number | null;
+  stock: number;
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  subtitle: string;
+  category: string;
+  concentration: string;
+  description: string;
+  top_notes: string[];
+  heart_notes: string[];
+  base_notes: string[];
+  longevity: string;
+  occasion: string;
+  image_url: string;
+  is_featured: boolean;
+  is_active: boolean;
+  variants: ProductVariant[];
+}
+
+export interface ShippingAddress {
+  line1: string;
+  line2?: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}
+
+export interface OrderItem {
+  id?: string;
+  product_id: string;
+  variant_id: string;
+  product_name: string;
+  size_ml: string;
+  quantity: number;
+  unit_price_inr: number;
+}
+
+export interface OrderTrackingEvent {
+  id: string;
+  order_id?: string;
+  status: string;
+  title: string;
+  description: string;
+  location?: string | null;
+  created_at: string;
+}
+
+export interface Order {
+  id: string;
+  order_number: string;
+  user_id: string | null;
+  customer_email: string;
+  customer_name: string;
+  customer_phone: string;
+  shipping_address: ShippingAddress;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  payment_gateway_order_id?: string | null;
+  payment_gateway_payment_id?: string | null;
+  subtotal_inr: number;
+  shipping_inr: number;
+  total_inr: number;
+  tracking_status: TrackingStatus;
+  courier_name?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  estimated_delivery?: string | null;
+  created_at: string;
+  updated_at?: string;
+  items?: OrderItem[];
+  events?: OrderTrackingEvent[];
+}
+
+export interface ProductBatch {
+  id: string;
+  batch_code: string;
+  product_name: string;
+  size_ml: string;
+  manufactured_date: string;
+  expiry_date: string;
+  origin: string;
+  is_authentic: boolean;
+}
+
+export interface CartItem {
+  productId: string;
+  variantId: string;
+  slug: string;
+  name: string;
+  sizeMl: string;
+  priceInr: number;
+  imageUrl: string;
+  quantity: number;
+}
+
+export interface AuthUserSummary {
+  id: string;
+  email: string;
+  fullName: string;
+  role: "customer" | "admin";
+  defaultAddress?: ShippingAddress | null;
+  isDemo?: boolean;
+}

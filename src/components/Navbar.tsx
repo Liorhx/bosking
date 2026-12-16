@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Menu, PackageSearch, ShieldCheck, ShoppingBag, User, X } from "lucide-react";
+import { useCart } from "@/components/CartProvider";
+import { createClient } from "@/lib/supabase/client";
+
+export function Navbar() {
+  const { totalItems, openCart } = useCart();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) {
+      let active = true;
+      Promise.resolve().then(() => {
+        if (!active) return;
+        try {
+          const localUser = localStorage.getItem("bosking_demo_user");
+          if (localUser) {
+            setUserEmail(
+              (JSON.parse(localUser) as { email?: string }).email || null
+            );
+          }
+        } catch {
+          // ignore
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    supabase.auth.getUser().then(({ data }) => {
+      setUserEmail(data.user?.email ?? null);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_e, session) => {
+      setUserEmail(session?.user?.email ?? null);
+    });
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[#2a241d] bg-[#0b0a09]/95 backdrop-blur-md">
+      <div className="bg-[#16120e] px-3 py-1 text-center text-[10px] tracking-[0.14em] text-[#d6ba88] uppercase sm:text-[11px]">
+        Free Shipping Above ₹1,499 · Authentic Luxury Fragrances
+      </div>
+
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-2.5 sm:px-6 sm:py-3">
+        <Link
+          href="/"
+          className="font-display text-xl font-semibold tracking-[0.22em] text-[#ead09a] sm:text-2xl sm:tracking-[0.28em]"
+        >
+          BOSKING
+        </Link>
+
+        <nav className="hidden items-center gap-7 text-xs font-medium uppercase tracking-[0.16em] text-[#d6cbb8] md:flex">
+          <Link href="/#collection" className="transition hover:text-[#ead09a]">
+            Fragrances
+          </Link>
+          <Link
+            href="/track"
+            className="flex items-center gap-1.5 transition hover:text-[#ead09a]"
+          >
+            <PackageSearch className="h-3.5 w-3.5 text-[#c8a46b]" />
+            Track Order
+          </Link>
+          <Link
+            href="/track#authenticity"
+            className="flex items-center gap-1.5 transition hover:text-[#ead09a]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-[#c8a46b]" />
+            Verify Bottle
+          </Link>
+          <Link href="/admin" className="transition hover:text-[#ead09a]">
+            Admin
+          </Link>
+        </nav>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link
+            href={userEmail ? "/account" : "/login"}
+            aria-label={userEmail ? "My Account" : "Login or Sign Up"}
+            className="flex items-center gap-1.5 rounded-full border border-[#2a241d] bg-[#141210] px-2.5 py-1.5 text-xs font-medium text-[#ead09a] transition hover:border-[#c8a46b] sm:px-4 sm:py-2"
+          >
+            <User className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              {userEmail ? "My Account" : "Login / Sign Up"}
+            </span>
+          </Link>
+
+          <button
+            onClick={openCart}
+            className="relative flex items-center gap-1.5 rounded-full bg-[#c8a46b] px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#0b0a09] transition hover:bg-[#ead09a] sm:px-4 sm:py-2"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            <span>Bag</span>
+            {totalItems > 0 && (
+              <span className="rounded-full bg-[#0b0a09] px-1.5 py-0.5 text-[10px] font-bold text-[#ead09a]">
+                {totalItems}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label="Toggle menu"
+            className="rounded-lg border border-[#2a241d] p-1.5 text-[#ead09a] md:hidden"
+          >
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+
+      {mobileOpen && (
+        <div className="border-t border-[#2a241d] bg-[#110f0d] px-4 py-3 md:hidden">
+          <div className="flex flex-col gap-2 text-sm text-[#e6dccb]">
+            <Link
+              href="/#collection"
+              onClick={() => setMobileOpen(false)}
+              className="py-1 hover:text-[#ead09a]"
+            >
+              Fragrances
+            </Link>
+            <Link
+              href="/track"
+              onClick={() => setMobileOpen(false)}
+              className="py-1 hover:text-[#ead09a]"
+            >
+              Track Order &amp; Verify Bottle
+            </Link>
+            <Link
+              href={userEmail ? "/account" : "/login"}
+              onClick={() => setMobileOpen(false)}
+              className="py-1 hover:text-[#ead09a]"
+            >
+              {userEmail ? "My Account" : "Login / Sign Up (Google & Email OTP)"}
+            </Link>
+            <Link
+              href="/admin"
+              onClick={() => setMobileOpen(false)}
+              className="py-1 hover:text-[#ead09a]"
+            >
+              Admin Dashboard
+            </Link>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

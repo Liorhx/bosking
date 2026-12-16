@@ -1,0 +1,500 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { PackageCheck, PlusCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { TRACKING_STEPS, formatINR } from "@/lib/constants";
+import type { Order, TrackingStatus } from "@/types";
+
+export function AdminClient({
+  isAuthorized,
+  isLiveSupabase,
+}: {
+  isAuthorized: boolean;
+  isLiveSupabase: boolean;
+}) {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(isAuthorized);
+  const [statusMessage, setStatusMessage] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+
+  // Order update form
+  const [trackingStatus, setTrackingStatus] =
+    useState<TrackingStatus>("shipped");
+  const [courierName, setCourierName] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
+  const [estimatedDelivery, setEstimatedDelivery] = useState("");
+  const [eventNote, setEventNote] = useState("");
+  const [savingOrder, setSavingOrder] = useState(false);
+
+  // Add perfume form
+  const [prodName, setProdName] = useState("");
+  const [prodSubtitle, setProdSubtitle] = useState("");
+  const [prodCategory, setProdCategory] = useState("Oud & Woody");
+  const [prodSize, setProdSize] = useState("100ml");
+  const [prodPrice, setProdPrice] = useState("2999");
+  const [prodStock, setProdStock] = useState("40");
+  const [prodTopNotes, setProdTopNotes] = useState("Bergamot, Saffron");
+  const [prodHeartNotes, setProdHeartNotes] = useState("Rose, Agarwood");
+  const [prodBaseNotes, setProdBaseNotes] = useState("Amber, Sandalwood");
+  const [savingProd, setSavingProd] = useState(false);
+
+  async function loadOrders() {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/orders");
+      const data = (await res.json()) as { orders?: Order[] };
+      setOrders(data.orders || []);
+    } catch {
+      // ignore
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    if (!isAuthorized) return;
+    let active = true;
+    fetch("/api/admin/orders")
+      .then((res) => res.json())
+      .then((data: { orders?: Order[] }) => {
+        if (!active) return;
+        setOrders(data.orders || []);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthorized]);
+
+  function selectOrderForEdit(order: Order) {
+    setSelectedOrder(order);
+    setTrackingStatus(order.tracking_status);
+    setCourierName(order.courier_name || "");
+    setTrackingNumber(order.tracking_number || "");
+    setTrackingUrl(order.tracking_url || "");
+    setEstimatedDelivery(order.estimated_delivery || "");
+    setEventNote("");
+  }
+
+  async function handleUpdateOrder(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedOrder) return;
+    setSavingOrder(true);
+    setStatusMessage("");
+
+    const res = await fetch("/api/admin/orders", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: selectedOrder.id,
+        tracking_status: trackingStatus,
+        courier_name: courierName,
+        tracking_number: trackingNumber,
+        tracking_url: trackingUrl,
+        estimated_delivery: estimatedDelivery,
+        eventDescription: eventNote || undefined,
+      }),
+    });
+
+    setSavingOrder(false);
+    if (res.ok) {
+      setStatusMessage(
+        `Updated ${selectedOrder.order_number} to "${trackingStatus.replaceAll("_", " ")}".`
+      );
+      setSelectedOrder(null);
+      await loadOrders();
+    } else {
+      setStatusMessage("Failed to update order tracking.");
+    }
+  }
+
+  async function handleAddProduct(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingProd(true);
+    setStatusMessage("");
+
+    const res = await fetch("/api/admin/products", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: prodName,
+        subtitle: prodSubtitle,
+        category: prodCategory,
+        concentration: "Eau de Parfum",
+        description: `Small-batch ${prodName} crafted by Bosking Atelier.`,
+        topNotes: prodTopNotes,
+        heartNotes: prodHeartNotes,
+        baseNotes: prodBaseNotes,
+        sizeMl: prodSize,
+        priceInr: Number(prodPrice),
+        stock: Number(prodStock),
+      }),
+    });
+
+    setSavingProd(false);
+    if (res.ok) {
+      setStatusMessage(`Added new fragrance "${prodName}" to storefront!`);
+      setProdName("");
+      setProdSubtitle("");
+    } else {
+      setStatusMessage("Failed to add product.");
+    }
+  }
+
+  if (!isAuthorized) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-20 text-center">
+        <ShieldAlert className="mx-auto h-12 w-12 text-[#c8a46b]" />
+        <h1 className="mt-4 font-display text-3xl text-[#f5efe6]">
+          Admin Access Required
+        </h1>
+        <p className="mt-2 text-sm text-[#a69984]">
+          Sign in with an email listed in{" "}
+          <code className="text-[#ead09a]">ADMIN_EMAILS</code> (or set{" "}
+          <code className="text-[#ead09a]">role = &apos;admin&apos;</code> in
+          Supabase profiles).
+        </p>
+        <Link
+          href="/login"
+          className="mt-6 inline-block rounded-full bg-[#c8a46b] px-7 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#0b0a09]"
+        >
+          Go to Login
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-9">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2a241d] pb-5">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
+            Fulfillment &amp; Catalog Control
+          </p>
+          <h1 className="mt-1 font-display text-4xl text-[#f5efe6]">
+            Bosking Admin Dashboard
+          </h1>
+          {!isLiveSupabase && (
+            <p className="mt-1 text-xs text-[#cbb896]">
+              Running in Local Preview Mode (changes save locally until
+              Supabase keys are configured).
+            </p>
+          )}
+        </div>
+
+        <button
+          onClick={loadOrders}
+          className="flex items-center gap-2 rounded-full border border-[#2a241d] bg-[#141210] px-4 py-2 text-xs text-[#ead09a] hover:border-[#c8a46b]"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Refresh Orders
+        </button>
+      </div>
+
+      {statusMessage && (
+        <div className="mt-6 rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3.5 text-xs text-emerald-200">
+          {statusMessage}
+        </div>
+      )}
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        {/* Orders Table + Tracking Updater */}
+        <div className="space-y-6 lg:col-span-7">
+          <div className="rounded-2xl border border-[#2a241d] bg-[#141210] p-6">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#ead09a]">
+              <PackageCheck className="h-4 w-4" />
+              <h2>Recent Orders ({orders.length})</h2>
+            </div>
+
+            {loading ? (
+              <p className="mt-4 text-xs text-[#a69984]">Loading orders...</p>
+            ) : orders.length === 0 ? (
+              <p className="mt-4 text-xs text-[#a69984]">
+                No orders yet. Place a test order from Checkout to manage it
+                here.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {orders.map((order) => (
+                  <div
+                    key={order.id}
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-[#2a241d] bg-[#0b0a09] p-4 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-sm font-bold text-[#ead09a]">
+                          {order.order_number}
+                        </span>
+                        <span className="rounded-full bg-[#1f1a14] px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-[#ead09a]">
+                          {order.tracking_status.replaceAll("_", " ")}
+                        </span>
+                        <span className="text-xs text-[#a69984]">
+                          {formatINR(order.total_inr)} (
+                          {order.payment_method.toUpperCase()})
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#f5efe6]">
+                        {order.customer_name} · {order.customer_email} ·{" "}
+                        {order.customer_phone}
+                      </p>
+                      {order.tracking_number && (
+                        <p className="mt-1 font-mono text-[11px] text-[#a69984]">
+                          {order.courier_name}: {order.tracking_number}
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => selectOrderForEdit(order)}
+                      className="shrink-0 rounded-full border border-[#c8a46b] px-4 py-1.5 text-xs font-medium text-[#ead09a] hover:bg-[#c8a46b] hover:text-[#0b0a09]"
+                    >
+                      Update Tracking
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {selectedOrder && (
+            <form
+              onSubmit={handleUpdateOrder}
+              className="space-y-4 rounded-2xl border border-[#c8a46b]/60 bg-[#141210] p-6"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-2xl text-[#ead09a]">
+                  Update Tracking · {selectedOrder.order_number}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  className="text-xs text-[#a69984] hover:text-white"
+                >
+                  Cancel
+                </button>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs text-[#cbb896]">
+                    Tracking Stage
+                  </label>
+                  <select
+                    value={trackingStatus}
+                    onChange={(e) =>
+                      setTrackingStatus(e.target.value as TrackingStatus)
+                    }
+                    className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                  >
+                    {TRACKING_STEPS.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.label}
+                      </option>
+                    ))}
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-[#cbb896]">
+                    Courier Partner
+                  </label>
+                  <input
+                    value={courierName}
+                    onChange={(e) => setCourierName(e.target.value)}
+                    placeholder="e.g. Delhivery Surface / Blue Dart"
+                    className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-[#cbb896]">
+                    Tracking / AWB Number
+                  </label>
+                  <input
+                    value={trackingNumber}
+                    onChange={(e) => setTrackingNumber(e.target.value)}
+                    placeholder="e.g. DLV984512008"
+                    className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-[#cbb896]">
+                    Estimated Delivery
+                  </label>
+                  <input
+                    value={estimatedDelivery}
+                    onChange={(e) => setEstimatedDelivery(e.target.value)}
+                    placeholder="e.g. 2–3 Business Days"
+                    className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs text-[#cbb896]">
+                  Courier Tracking URL (Optional)
+                </label>
+                <input
+                  value={trackingUrl}
+                  onChange={(e) => setTrackingUrl(e.target.value)}
+                  placeholder="https://www.delhivery.com/track/package/..."
+                  className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs text-[#cbb896]">
+                  Timeline Note for Customer
+                </label>
+                <input
+                  value={eventNote}
+                  onChange={(e) => setEventNote(e.target.value)}
+                  placeholder="e.g. Dispatched from Mumbai Atelier via surface hub."
+                  className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingOrder}
+                className="w-full rounded-full bg-[#c8a46b] py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#0b0a09] hover:bg-[#ead09a]"
+              >
+                {savingOrder ? "Saving Update..." : "Save & Notify Timeline"}
+              </button>
+            </form>
+          )}
+        </div>
+
+        {/* Add New Perfume */}
+        <div className="lg:col-span-5">
+          <form
+            onSubmit={handleAddProduct}
+            className="space-y-4 rounded-2xl border border-[#2a241d] bg-[#141210] p-6"
+          >
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#ead09a]">
+              <PlusCircle className="h-4 w-4" />
+              <h2>Add New Perfume</h2>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs text-[#cbb896]">
+                Perfume Name *
+              </label>
+              <input
+                required
+                value={prodName}
+                onChange={(e) => setProdName(e.target.value)}
+                placeholder="e.g. Bosking Midnight Musk"
+                className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs text-[#cbb896]">
+                Subtitle *
+              </label>
+              <input
+                required
+                value={prodSubtitle}
+                onChange={(e) => setProdSubtitle(e.target.value)}
+                placeholder="e.g. Smoked Musk & Black Amber"
+                className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs text-[#cbb896]">
+                  Category
+                </label>
+                <select
+                  value={prodCategory}
+                  onChange={(e) => setProdCategory(e.target.value)}
+                  className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                >
+                  <option value="Oud & Woody">Oud &amp; Woody</option>
+                  <option value="Fresh & Citrus">Fresh &amp; Citrus</option>
+                  <option value="Floral & Amber">Floral &amp; Amber</option>
+                  <option value="Discovery Set">Discovery Set</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-[#cbb896]">
+                  Bottle Size *
+                </label>
+                <input
+                  required
+                  value={prodSize}
+                  onChange={(e) => setProdSize(e.target.value)}
+                  placeholder="100ml"
+                  className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs text-[#cbb896]">
+                  Price (₹ INR) *
+                </label>
+                <input
+                  required
+                  type="number"
+                  value={prodPrice}
+                  onChange={(e) => setProdPrice(e.target.value)}
+                  className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-[#cbb896]">
+                  Initial Stock
+                </label>
+                <input
+                  type="number"
+                  value={prodStock}
+                  onChange={(e) => setProdStock(e.target.value)}
+                  className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <input
+                value={prodTopNotes}
+                onChange={(e) => setProdTopNotes(e.target.value)}
+                placeholder="Top Notes (comma separated)"
+                className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2 text-xs text-[#f5efe6]"
+              />
+              <input
+                value={prodHeartNotes}
+                onChange={(e) => setProdHeartNotes(e.target.value)}
+                placeholder="Heart Notes (comma separated)"
+                className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2 text-xs text-[#f5efe6]"
+              />
+              <input
+                value={prodBaseNotes}
+                onChange={(e) => setProdBaseNotes(e.target.value)}
+                placeholder="Base Notes (comma separated)"
+                className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2 text-xs text-[#f5efe6]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingProd}
+              className="w-full rounded-full border border-[#c8a46b] bg-[#c8a46b]/15 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#ead09a] hover:bg-[#c8a46b] hover:text-[#0b0a09]"
+            >
+              {savingProd ? "Publishing..." : "Publish Perfume"}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

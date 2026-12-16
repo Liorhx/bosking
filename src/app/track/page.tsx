@@ -1,0 +1,418 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  MapPin,
+  PackageSearch,
+  ShieldCheck,
+  Truck,
+} from "lucide-react";
+import {
+  TRACKING_STEPS,
+  formatINR,
+  getTrackingStepIndex,
+} from "@/lib/constants";
+import type { OrderItem, OrderTrackingEvent, ProductBatch, TrackingStatus } from "@/types";
+
+interface TrackedOrderView {
+  order_number: string;
+  customer_name: string;
+  city?: string;
+  state?: string;
+  payment_method: string;
+  payment_status: string;
+  total_inr: number;
+  tracking_status: TrackingStatus;
+  courier_name?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  estimated_delivery?: string | null;
+  created_at: string;
+  items: OrderItem[];
+  events: OrderTrackingEvent[];
+}
+
+function TrackContent() {
+  const searchParams = useSearchParams();
+  const initialOrder = searchParams.get("order") || "";
+  const initialEmail = searchParams.get("email") || "";
+  const justPlaced = searchParams.get("placed") === "1";
+
+  const [orderNumber, setOrderNumber] = useState(initialOrder || "BOSK-1001");
+  const [email, setEmail] = useState(initialEmail);
+  const [tracked, setTracked] = useState<TrackedOrderView | null>(null);
+  const [orderError, setOrderError] = useState("");
+  const [loadingOrder, setLoadingOrder] = useState(Boolean(initialOrder));
+
+  const [batchCode, setBatchCode] = useState("BK-2026-RO01");
+  const [batchResult, setBatchResult] = useState<ProductBatch | null>(null);
+  const [batchError, setBatchError] = useState("");
+  const [loadingBatch, setLoadingBatch] = useState(false);
+
+  const performLookup = useCallback(async (num: string, em?: string) => {
+    setOrderError("");
+    setLoadingOrder(true);
+    try {
+      const qs = new URLSearchParams({ orderNumber: num.trim() });
+      if (em?.trim()) qs.set("email", em.trim());
+      const res = await fetch(`/api/orders/track?${qs.toString()}`);
+      const data = (await res.json()) as {
+        order?: TrackedOrderView;
+        error?: string;
+      };
+      if (!res.ok || !data.order) {
+        setTracked(null);
+        setOrderError(data.error || "Order not found.");
+      } else {
+        setTracked(data.order);
+      }
+    } catch {
+      setOrderError("Could not look up tracking right now.");
+    }
+    setLoadingOrder(false);
+  }, []);
+
+  useEffect(() => {
+    if (!initialOrder) return;
+    let active = true;
+    const qs = new URLSearchParams({ orderNumber: initialOrder.trim() });
+    if (initialEmail.trim()) qs.set("email", initialEmail.trim());
+    fetch(`/api/orders/track?${qs.toString()}`)
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!active) return;
+        const typed = data as { order?: TrackedOrderView; error?: string };
+        if (!ok || !typed.order) {
+          setTracked(null);
+          setOrderError(typed.error || "Order not found.");
+        } else {
+          setTracked(typed.order);
+        }
+        setLoadingOrder(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setOrderError("Could not look up tracking right now.");
+        setLoadingOrder(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialOrder, initialEmail]);
+
+  async function handleOrderSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await performLookup(orderNumber, email);
+  }
+
+  async function handleBatchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setBatchError("");
+    setBatchResult(null);
+    setLoadingBatch(true);
+    try {
+      const res = await fetch(
+        `/api/batches/verify?code=${encodeURIComponent(batchCode.trim())}`
+      );
+      const data = (await res.json()) as {
+        batch?: ProductBatch;
+        error?: string;
+      };
+      if (!res.ok || !data.batch) {
+        setBatchError(data.error || "Batch code not found.");
+      } else {
+        setBatchResult(data.batch);
+      }
+    } catch {
+      setBatchError("Verification failed. Please try again.");
+    }
+    setLoadingBatch(false);
+  }
+
+  const currentStepIdx = tracked
+    ? getTrackingStepIndex(tracked.tracking_status)
+    : -1;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-9">
+      {justPlaced && (
+        <div className="mb-5 flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-950/30 p-3.5 text-xs text-emerald-200 sm:text-sm">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+          <div>
+            <strong>Thank you for your Bosking order!</strong> Your order ID is{" "}
+            <span className="font-mono font-bold">{initialOrder}</span>. Live
+            tracking details are shown below.
+          </div>
+        </div>
+      )}
+
+      {/* Section 1: Order & Shipment Tracking */}
+      <section className="rounded-2xl border border-[#2a241d] bg-[#141210] p-4 sm:rounded-3xl sm:p-6">
+        <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
+          <PackageSearch className="h-4 w-4" />
+          <span>Live Shipment Tracking</span>
+        </div>
+        <h1 className="mt-2 font-display text-4xl text-[#f5efe6]">
+          Track Your Bosking Order
+        </h1>
+        <p className="mt-1.5 text-sm text-[#a69984]">
+          Enter your Order Number (try sample{" "}
+          <code className="text-[#ead09a]">BOSK-1001</code>) to see live
+          dispatch status and courier timeline.
+        </p>
+
+        <form
+          onSubmit={handleOrderSubmit}
+          className="mt-6 grid gap-3 sm:grid-cols-3"
+        >
+          <input
+            required
+            value={orderNumber}
+            onChange={(e) => setOrderNumber(e.target.value)}
+            placeholder="Order Number (e.g. BOSK-1001)"
+            className="rounded-xl border border-[#2a241d] bg-[#0b0a09] px-4 py-3 text-sm text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none"
+          />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email (optional for sample)"
+            className="rounded-xl border border-[#2a241d] bg-[#0b0a09] px-4 py-3 text-sm text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={loadingOrder}
+            className="rounded-xl bg-[#c8a46b] px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#0b0a09] transition hover:bg-[#ead09a] disabled:opacity-60"
+          >
+            {loadingOrder ? "Searching..." : "Track Order"}
+          </button>
+        </form>
+
+        {orderError && (
+          <div className="mt-5 rounded-xl border border-red-500/40 bg-red-950/40 p-3.5 text-xs text-red-200">
+            {orderError}
+          </div>
+        )}
+
+        {tracked && (
+          <div className="mt-8 space-y-6 border-t border-[#2a241d] pt-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="font-mono text-lg font-bold text-[#ead09a]">
+                  {tracked.order_number}
+                </p>
+                <p className="text-xs text-[#a69984]">
+                  For {tracked.customer_name}
+                  {tracked.city ? ` · ${tracked.city}, ${tracked.state}` : ""}
+                </p>
+              </div>
+              <div className="text-right text-xs">
+                <p className="font-semibold text-[#f5efe6]">
+                  Total: {formatINR(tracked.total_inr)} (
+                  {tracked.payment_method.toUpperCase()})
+                </p>
+                {tracked.estimated_delivery && (
+                  <p className="mt-0.5 text-[#c8a46b]">
+                    Est. Delivery: {tracked.estimated_delivery}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* 6-Step Milestone Bar */}
+            {tracked.tracking_status === "cancelled" ? (
+              <div className="rounded-xl border border-red-500/40 bg-red-950/30 p-4 text-sm text-red-200">
+                This order has been cancelled.
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                {TRACKING_STEPS.map((s, idx) => {
+                  const done = idx <= currentStepIdx;
+                  return (
+                    <div
+                      key={s.key}
+                      className={`rounded-xl border p-3 text-xs transition ${
+                        done
+                          ? "border-[#c8a46b] bg-[#c8a46b]/15 text-[#ead09a]"
+                          : "border-[#2a241d] bg-[#0b0a09] text-[#6d6253]"
+                      }`}
+                    >
+                      <p className="font-semibold">{s.label}</p>
+                      <p className="mt-1 text-[10px] opacity-80">
+                        {done ? "Completed" : "Pending"}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Courier Details */}
+            {(tracked.courier_name || tracked.tracking_number) && (
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#2a241d] bg-[#0b0a09] p-4">
+                <div className="flex items-center gap-3">
+                  <Truck className="h-5 w-5 text-[#c8a46b]" />
+                  <div>
+                    <p className="text-sm font-semibold text-[#f5efe6]">
+                      {tracked.courier_name || "Courier Partner"}
+                    </p>
+                    <p className="font-mono text-xs text-[#a69984]">
+                      AWB / Tracking ID: {tracked.tracking_number || "Assigned"}
+                    </p>
+                  </div>
+                </div>
+
+                {tracked.tracking_url && (
+                  <a
+                    href={tracked.tracking_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#c8a46b] px-4 py-1.5 text-xs font-medium text-[#ead09a] hover:bg-[#c8a46b] hover:text-[#0b0a09]"
+                  >
+                    Courier Site
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {/* Ordered Items & Event Timeline */}
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="rounded-2xl border border-[#2a241d] bg-[#0b0a09] p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#c8a46b]">
+                  Items in Parcel
+                </h3>
+                <ul className="mt-3 space-y-2 text-sm">
+                  {tracked.items.map((item, i) => (
+                    <li
+                      key={`${item.product_name}-${i}`}
+                      className="flex justify-between text-[#e6dccb]"
+                    >
+                      <span>
+                        {item.product_name} ({item.size_ml}) × {item.quantity}
+                      </span>
+                      <span className="text-[#ead09a]">
+                        {formatINR(item.unit_price_inr * item.quantity)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-[#2a241d] bg-[#0b0a09] p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#c8a46b]">
+                  Tracking Timeline
+                </h3>
+                <ul className="mt-3 space-y-3">
+                  {tracked.events.map((evt) => (
+                    <li
+                      key={evt.id}
+                      className="border-l-2 border-[#c8a46b] pl-3 text-xs"
+                    >
+                      <p className="font-semibold text-[#f5efe6]">{evt.title}</p>
+                      <p className="mt-0.5 text-[#a69984]">{evt.description}</p>
+                      <p className="mt-1 flex items-center gap-2 text-[10px] text-[#7c705f]">
+                        {evt.location && (
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {evt.location}
+                          </span>
+                        )}
+                        <span>
+                          {new Date(evt.created_at).toLocaleString("en-IN")}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Section 2: Bottle Batch Authenticity Verification */}
+      <section
+        id="authenticity"
+        className="mt-6 rounded-2xl border border-[#2a241d] bg-[#141210] p-4 sm:mt-8 sm:rounded-3xl sm:p-6"
+      >
+        <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
+          <ShieldCheck className="h-4 w-4" />
+          <span>Product Authenticity Tracking</span>
+        </div>
+        <h2 className="mt-2 font-display text-3xl text-[#f5efe6]">
+          Verify Your Bosking Bottle Batch Code
+        </h2>
+        <p className="mt-1.5 text-sm text-[#a69984]">
+          Enter the batch code printed on the bottom of your Bosking box (try{" "}
+          <code className="text-[#ead09a]">BK-2026-RO01</code>).
+        </p>
+
+        <form
+          onSubmit={handleBatchSubmit}
+          className="mt-5 flex flex-col gap-3 sm:flex-row"
+        >
+          <input
+            required
+            value={batchCode}
+            onChange={(e) => setBatchCode(e.target.value)}
+            placeholder="Batch Code (e.g. BK-2026-RO01)"
+            className="flex-1 rounded-xl border border-[#2a241d] bg-[#0b0a09] px-4 py-3 font-mono text-sm uppercase text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={loadingBatch}
+            className="rounded-xl border border-[#c8a46b] bg-[#c8a46b]/15 px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#ead09a] transition hover:bg-[#c8a46b] hover:text-[#0b0a09]"
+          >
+            {loadingBatch ? "Checking..." : "Verify Authenticity"}
+          </button>
+        </form>
+
+        {batchError && (
+          <div className="mt-4 rounded-xl border border-red-500/40 bg-red-950/40 p-3.5 text-xs text-red-200">
+            {batchError}
+          </div>
+        )}
+
+        {batchResult && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-500/40 bg-emerald-950/25 p-5">
+            <div>
+              <p className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
+                <CheckCircle2 className="h-4 w-4" />
+                Authentic Bosking Creation Verified
+              </p>
+              <p className="mt-1 text-base font-medium text-[#f5efe6]">
+                {batchResult.product_name} ({batchResult.size_ml})
+              </p>
+              <p className="mt-1 text-xs text-[#a69984]">
+                Batch: <span className="font-mono">{batchResult.batch_code}</span>{" "}
+                · Origin: {batchResult.origin}
+              </p>
+            </div>
+            <div className="text-xs text-[#cbb896]">
+              <p>Manufactured: {batchResult.manufactured_date}</p>
+              <p>Best Before: {batchResult.expiry_date}</p>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default function TrackPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-5xl px-4 py-16 text-center text-sm text-[#a69984]">
+          Loading tracker...
+        </div>
+      }
+    >
+      <TrackContent />
+    </Suspense>
+  );
+}
