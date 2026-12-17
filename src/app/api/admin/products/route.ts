@@ -49,8 +49,8 @@ export async function POST(request: Request) {
         .map((n) => n.trim())
         .filter(Boolean);
 
-    const imageUrl = body.imageUrl?.trim() || "/perfumes/royal-oud.svg";
-    const sku = `BK-${slug.slice(0, 6).toUpperCase()}-${Date.now()
+    const imageUrl = body.imageUrl?.trim() || "/perfumes/boskin-royal.svg";
+    const sku = `BSK-${slug.slice(0, 6).toUpperCase()}-${Date.now()
       .toString()
       .slice(-4)}`;
 
@@ -61,11 +61,11 @@ export async function POST(request: Request) {
         slug: `${slug}-${Date.now().toString().slice(-3)}`,
         name: body.name.trim(),
         subtitle: body.subtitle?.trim() || "Signature Fragrance",
-        category: body.category || "Oud & Woody",
+        category: body.category || "Smoked Oud & Spice",
         concentration: body.concentration || "Eau de Parfum",
         description:
           body.description?.trim() ||
-          "Crafted in small batches by Bosking Atelier.",
+          "Crafted in small batches by Boskin Atelier.",
         top_notes: splitNotes(body.topNotes || "Bergamot, Saffron"),
         heart_notes: splitNotes(body.heartNotes || "Rose, Agarwood"),
         base_notes: splitNotes(body.baseNotes || "Amber, Sandalwood"),
@@ -97,11 +97,11 @@ export async function POST(request: Request) {
         slug: `${slug}-${Date.now().toString().slice(-3)}`,
         name: body.name.trim(),
         subtitle: body.subtitle?.trim() || "Signature Fragrance",
-        category: body.category || "Oud & Woody",
+        category: body.category || "Smoked Oud & Spice",
         concentration: body.concentration || "Eau de Parfum",
         description:
           body.description?.trim() ||
-          "Crafted in small batches by Bosking Atelier.",
+          "Crafted in small batches by Boskin Atelier.",
         top_notes: splitNotes(body.topNotes || "Bergamot, Saffron"),
         heart_notes: splitNotes(body.heartNotes || "Rose, Agarwood"),
         base_notes: splitNotes(body.baseNotes || "Amber, Sandalwood"),

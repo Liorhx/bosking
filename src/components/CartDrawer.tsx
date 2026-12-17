@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
-import { useCart } from "@/components/CartProvider";
+import { getCartItemKey, useCart } from "@/components/CartProvider";
 import { LUXURY_EASE } from "@/components/motion/MotionPrimitives";
 import {
   FREE_SHIPPING_THRESHOLD_INR,
@@ -85,8 +85,8 @@ export function CartDrawer() {
                     Your bag is empty
                   </p>
                   <p className="mt-1 max-w-xs text-sm text-[#a69984]">
-                    Explore our signature Extraits or start with the Bosking
-                    Discovery Vault.
+                    Explore Sniper, Phantom, Venom, or Royal to build your
+                    signature wardrobe.
                   </p>
                   <Link
                     href="/#collection"
@@ -99,9 +99,11 @@ export function CartDrawer() {
               ) : (
                 <ul className="space-y-3">
                   <AnimatePresence initial={false}>
-                    {items.map((item) => (
+                    {items.map((item) => {
+                      const itemKey = getCartItemKey(item);
+                      return (
                       <motion.li
-                        key={item.variantId}
+                        key={itemKey}
                         layout
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -122,16 +124,16 @@ export function CartDrawer() {
                               <Link
                                 href={`/products/${item.slug}`}
                                 onClick={closeCart}
-                                className="font-display text-lg leading-tight text-[#f5efe6] hover:text-[#ead09a]"
+                                className="font-display text-base font-bold leading-tight text-[#f5efe6] hover:text-[#ead09a]"
                               >
                                 {item.name}
                               </Link>
                               <p className="mt-0.5 text-xs text-[#a69984]">
-                                Bottle: {item.sizeMl}
+                                {item.sizeMl}
                               </p>
                             </div>
                             <button
-                              onClick={() => removeItem(item.variantId)}
+                              onClick={() => removeItem(itemKey)}
                               aria-label={`Remove ${item.name}`}
                               className="text-[#7c705f] transition hover:text-red-400"
                             >
@@ -143,7 +145,7 @@ export function CartDrawer() {
                             <div className="flex items-center rounded-full border border-[#2a241d] bg-[#0b0a09]">
                               <button
                                 onClick={() =>
-                                  updateQuantity(item.variantId, item.quantity - 1)
+                                  updateQuantity(itemKey, item.quantity - 1)
                                 }
                                 aria-label="Decrease quantity"
                                 className="p-1.5 text-[#a69984] hover:text-white"
@@ -155,7 +157,7 @@ export function CartDrawer() {
                               </span>
                               <button
                                 onClick={() =>
-                                  updateQuantity(item.variantId, item.quantity + 1)
+                                  updateQuantity(itemKey, item.quantity + 1)
                                 }
                                 aria-label="Increase quantity"
                                 className="p-1.5 text-[#a69984] hover:text-white"
@@ -169,7 +171,8 @@ export function CartDrawer() {
                           </div>
                         </div>
                       </motion.li>
-                    ))}
+                      );
+                    })}
                   </AnimatePresence>
                 </ul>
               )}

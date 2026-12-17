@@ -7,7 +7,7 @@ export async function GET(request: Request) {
 
   if (!code?.trim()) {
     return NextResponse.json(
-      { error: "Please enter a Bosking batch code (e.g., BK-2026-RO01)." },
+      { error: "Please enter a Boskin batch code (e.g., BSK-2026-SN01)." },
       { status: 400 }
     );
   }

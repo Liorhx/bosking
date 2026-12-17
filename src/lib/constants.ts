@@ -19,7 +19,7 @@ export const TRACKING_STEPS: {
   {
     key: "placed",
     label: "Order Placed",
-    description: "Your Bosking order has been received.",
+    description: "Your Boskin order has been received.",
   },
   {
     key: "confirmed",
@@ -44,7 +44,7 @@ export const TRACKING_STEPS: {
   {
     key: "delivered",
     label: "Delivered",
-    description: "Delivered safely. Enjoy your Bosking scent.",
+    description: "Delivered safely. Enjoy your Boskin scent.",
   },
 ];
 

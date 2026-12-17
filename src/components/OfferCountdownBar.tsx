@@ -71,7 +71,12 @@ export function OfferCountdownBar() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[10px] font-semibold tracking-[0.12em] text-[#ead09a] uppercase sm:text-[11px]">
         <span className="inline-flex items-center gap-1.5">
           <Timer className="h-3.5 w-3.5 text-[#c8a46b]" />
-          <span>Limited Offer: ₹699 OFF 100ML &amp; Discovery Set at ₹699</span>
+          <span>
+            15-Day Launch: Any 100ML ₹699{" "}
+            <span className="line-through opacity-70">₹4,999</span> · Any 3
+            Collection ₹1,499{" "}
+            <span className="line-through opacity-70">₹15,999</span>
+          </span>
         </span>
         <span className="rounded-full border border-[#c8a46b]/50 bg-[#0b0a09]/80 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#fff2d4] sm:text-[11px]">
           {remaining
@@ -79,10 +84,10 @@ export function OfferCountdownBar() {
             : "15D : 00H : 00M : 00S"}
         </span>
         <Link
-          href="/products/bosking-sniper"
+          href="/#trio-collection"
           className="hidden underline decoration-[#c8a46b] underline-offset-4 hover:text-white sm:inline"
         >
-          Claim Now
+          Build 3-Pack
         </Link>
       </div>
     </div>

@@ -55,9 +55,9 @@ export function Navbar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-2.5 sm:px-6 sm:py-3">
         <Link
           href="/"
-          className="font-display text-xl font-semibold tracking-[0.22em] text-[#ead09a] sm:text-2xl sm:tracking-[0.28em]"
+          className="font-display text-xl font-bold tracking-[0.26em] text-[#ead09a] sm:text-2xl sm:tracking-[0.32em]"
         >
-          BOSKING
+          BOSKIN
         </Link>
 
         <nav className="hidden items-center gap-7 text-xs font-medium uppercase tracking-[0.16em] text-[#d6cbb8] md:flex">

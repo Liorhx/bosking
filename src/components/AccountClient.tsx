@@ -49,7 +49,7 @@ export function AccountClient({
           const matched = (data.orders || []).filter(
             (o) =>
               o.customer_email.toLowerCase() === parsed.email.toLowerCase() ||
-              parsed.email.toLowerCase() === "demo@bosking.in"
+              parsed.email.toLowerCase() === "demo@boskin.in"
           );
           setOrders(matched);
         }
@@ -78,7 +78,7 @@ export function AccountClient({
   if (loading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-[#a69984]">
-        Loading your Bosking account...
+        Loading your Boskin account...
       </div>
     );
   }
@@ -180,7 +180,7 @@ export function AccountClient({
                   <p className="mt-2 text-sm text-[#f5efe6]">
                     {(order.items || [])
                       .map((i) => `${i.product_name} (${i.size_ml}) × ${i.quantity}`)
-                      .join(", ") || "Bosking Order"}
+                      .join(", ") || "Boskin Order"}
                   </p>
                   <p className="mt-1 text-xs text-[#a69984]">
                     Total: {formatINR(order.total_inr)} · Payment:{" "}

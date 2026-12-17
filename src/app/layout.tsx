@@ -14,9 +14,9 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: "BOSKING | Luxury Extraits & Signature Perfumes",
+  title: "BOSKIN | Sniper · Phantom · Venom · Royal Perfumes",
   description:
-    "Discover Bosking small-batch luxury perfumes. Shop Bosking Sniper & Discovery Sets with live order tracking and verified bottle authenticity.",
+    "Discover Boskin small-batch luxury perfumes — Sniper, Phantom, Venom, and Royal. Long-lasting Extraits with live order tracking and verified bottle authenticity.",
 };
 
 export default function RootLayout({

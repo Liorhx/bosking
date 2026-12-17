@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import { useCart } from "@/components/CartProvider";
+import { getCartItemKey, useCart } from "@/components/CartProvider";
 import {
   FREE_SHIPPING_THRESHOLD_INR,
   STANDARD_SHIPPING_FEE_INR,
@@ -131,6 +131,7 @@ export default function CheckoutPage() {
             productId: i.productId,
             variantId: i.variantId,
             quantity: i.quantity,
+            selectedScents: i.sizeMl,
           })),
         }),
       });
@@ -175,7 +176,7 @@ export default function CheckoutPage() {
           key: data.gateway.razorpayKeyId,
           amount: (data.totalInr || totalInr) * 100,
           currency: "INR",
-          name: "BOSKING PERFUMES",
+          name: "BOSKIN PERFUMES",
           description: `Order ${orderNumber}`,
           order_id: data.gateway.razorpayOrderId,
           prefill: {
@@ -248,7 +249,7 @@ export default function CheckoutPage() {
           Your Bag is Empty
         </h1>
         <p className="mt-3 text-sm text-[#a69984]">
-          Add a Bosking perfume or Discovery Vault before checking out.
+          Add Boskin Sniper, Phantom, Venom, or Royal before checking out.
         </p>
         <Link
           href="/#collection"
@@ -499,7 +500,7 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[#a69984]">
-                    Pay by cash or UPI QR when your Bosking parcel arrives.
+                    Pay by cash or UPI QR when your Boskin parcel arrives.
                   </p>
                 </div>
               </label>
@@ -526,7 +527,7 @@ export default function CheckoutPage() {
           <ul className="mt-4 divide-y divide-[#2a241d]">
             {items.map((item) => (
               <li
-                key={item.variantId}
+                key={getCartItemKey(item)}
                 className="flex items-center justify-between gap-3 py-3 text-sm"
               >
                 <div className="flex items-center gap-3">

@@ -106,6 +106,7 @@ export interface ProductBatch {
 }
 
 export interface CartItem {
+  cartKey?: string;
   productId: string;
   variantId: string;
   slug: string;

@@ -239,10 +239,10 @@ create policy "Admin manage batches" on public.product_batches
 insert into public.products (slug, name, subtitle, category, concentration, description, top_notes, heart_notes, base_notes, longevity, occasion, image_url, is_featured)
 values
   (
-    'bosking-sniper',
-    'Bosking Sniper',
-    'Pour Homme · Smoked Cedar & Gunpowder Spice',
-    'Oud & Woody',
+    'boskin-sniper',
+    'Boskin Sniper',
+    'Pour Homme · Smoked Oud & Tactical Spice',
+    'Smoked Oud & Spice',
     'Eau de Parfum (25% Oil)',
     'Precision-crafted for bold presence. Opening with crisp black cardamom and bergamot before locking onto smoked cedarwood, vetiver, and dark leather-amber.',
     array['Black Cardamom', 'Calabrian Bergamot', 'Pink Pepper'],
@@ -254,78 +254,63 @@ values
     true
   ),
   (
-    'bosking-royal-oud',
-    'Bosking Royal Oud',
-    'Smoked Agarwood & Saffron Reserve',
-    'Oud & Woody',
-    'Extrait de Parfum (30% Oil)',
-    'A commanding signature blending warm Kashmiri saffron with aged Assam agarwood and velvety amber resin. Crafted for unforgettable evenings.',
-    array['Kashmiri Saffron', 'Black Pepper', 'Bergamot'],
-    array['Aged Agarwood', 'Damask Rose', 'Incense'],
-    array['Ambergris', 'Sandalwood', 'Dark Musk'],
-    '10–12 Hours',
-    'Evening, Weddings & Signature',
-    '/perfumes/royal-oud.svg',
-    true
-  ),
-  (
-    'bosking-noir-bergamot',
-    'Bosking Noir Bergamot',
-    'Crisp Calabrian Citrus & Cedar',
-    'Fresh & Citrus',
-    'Eau de Parfum (22% Oil)',
-    'Sparkling sun-ripened bergamot balanced against crushed juniper berries, smoked vetiver, and clean white cedar. Effortless daytime luxury.',
-    array['Calabrian Bergamot', 'Grapefruit Zest', 'Pink Pepper'],
-    array['Juniper Berry', 'Clary Sage', 'Cardamom'],
-    array['Haitian Vetiver', 'White Cedar', 'Ambroxan'],
-    '8–10 Hours',
-    'Office, Daywear & All-Season',
-    '/perfumes/noir-bergamot.svg',
-    true
-  ),
-  (
-    'bosking-velvet-rose',
-    'Bosking Velvet Rose',
-    'Crimson Rose & Spiced Praline',
-    'Floral & Amber',
-    'Eau de Parfum (25% Oil)',
-    'An opulent modern floral anchored by velvety Turkish rose petals, warm nutmeg, and dark Madagascar vanilla.',
-    array['Lychee', 'Mandarin', 'Nutmeg'],
-    array['Turkish Rose', 'Peony', 'Roasted Praline'],
-    array['Madagascar Vanilla', 'Cashmere Wood', 'Patchouli'],
+    'boskin-phantom',
+    'Boskin Phantom',
+    'Nocturnal Bergamot, Silver Iris & White Smoke',
+    'Nocturnal Fresh',
+    'Eau de Parfum (24% Oil)',
+    'Cool, mysterious, and magnetic. Chilled juniper and crisp bergamot melt into powdery silver iris, salted driftwood, and clean white musk.',
+    array['Iced Bergamot', 'Juniper Berry', 'Mint Leaf'],
+    array['Silver Iris', 'Violet Leaf', 'Blue Lavender'],
+    array['White Smoke', 'Driftwood', 'Ambroxan'],
     '9–11 Hours',
-    'Date Night & Celebrations',
-    '/perfumes/velvet-rose.svg',
+    'Office, All-Day & Date Night',
+    '/perfumes/boskin-phantom.svg',
     true
   ),
   (
-    'bosking-saffron-mist',
-    'Bosking Saffron Mist',
-    'Golden Amber & White Suede',
-    'Floral & Amber',
+    'boskin-venom',
+    'Boskin Venom',
+    'Electric Saffron, Black Orchid & Dark Leather',
+    'Dark Spice & Leather',
     'Extrait de Parfum (28% Oil)',
-    'Luminous spun saffron draped over creamy white suede, jasmine sambac, and warm tonka bean. Intimate yet magnetic.',
-    array['Saffron Thread', 'Bitter Almond', 'Pear'],
-    array['Jasmine Sambac', 'White Suede', 'Orris'],
-    array['Tonka Bean', 'Golden Amber', 'Cedarwood'],
-    '10–12 Hours',
-    'Signature & Gifting',
-    '/perfumes/saffron-mist.svg',
-    false
+    'Intoxicating and unapologetic. Fiery Kashmiri saffron and green cardamom strike through dark orchid, smoked patchouli, and resinous leather.',
+    array['Green Cardamom', 'Saffron Thread', 'Black Plum'],
+    array['Black Orchid', 'Nutmeg', 'Cypriol'],
+    array['Smoked Leather', 'Dark Patchouli', 'Tonka Bean'],
+    '11–14 Hours',
+    'Night Out, Parties & Statement',
+    '/perfumes/boskin-venom.svg',
+    true
   ),
   (
-    'bosking-discovery-set',
-    'Bosking Discovery Vault',
-    '4 × 5ml Travel Vial Collection',
-    'Discovery Set',
-    '4 Signature Fragrances',
-    'Experience all four signature Bosking creations before choosing your full bottle. Includes a ₹499 redeemable voucher on your next 100ml order.',
-    array['Royal Oud (5ml)', 'Noir Bergamot (5ml)'],
-    array['Velvet Rose (5ml)', 'Saffron Mist (5ml)'],
-    array['Includes ₹499 Bottle Voucher'],
-    '60+ Sprays Total',
-    'First-Time Buyers & Gifting',
-    '/perfumes/discovery-set.svg',
+    'boskin-royal',
+    'Boskin Royal',
+    'Imperial Agarwood, Damask Rose & Molten Amber',
+    'Royal Rose & Oud',
+    'Extrait de Parfum (30% Oil)',
+    'Our highest concentration crown jewel. Velvet Damask rose petals steeped in aged Assam agarwood, molten golden amber, and royal sandalwood.',
+    array['Kashmiri Saffron', 'Pink Pepper', 'Mandarin'],
+    array['Damask Rose', 'Aged Agarwood', 'Frankincense'],
+    array['Molten Amber', 'Mysore Sandalwood', 'Royal Musk'],
+    '12–16 Hours',
+    'Weddings, Festive & Signature',
+    '/perfumes/boskin-royal.svg',
+    true
+  ),
+  (
+    'boskin-trio-collection',
+    'Boskin Trio Collection',
+    'Pick Any 3 Perfumes Among 4 · 3 × 100ml',
+    'Collection Bundle',
+    '3 Full 100ml Bottles',
+    'Curate your own signature wardrobe. Choose any 3 full-size 100ml bottles from Sniper, Phantom, Venom, and Royal at one limited-time bundle price with free shipping.',
+    array['Any 3 of 4 Scents', 'Sniper · Phantom'],
+    array['Venom · Royal', '25%–30% Pure Oil'],
+    array['Free Express Shipping', 'Luxury Gift Box'],
+    '10–16 Hours Each',
+    'Full Wardrobe & Luxury Gifting',
+    '/editorial/ingredients-flatlay.jpg',
     true
   )
 on conflict (slug) do nothing;
@@ -335,17 +320,11 @@ insert into public.product_variants (product_id, size_ml, sku, price_inr, compar
 select p.id, v.size_ml, v.sku, v.price_inr, v.compare_at_inr, v.stock
 from public.products p
 join (values
-  ('bosking-sniper', '100ml', 'BK-SN-100', 2999, 3698, 65),
-  ('bosking-sniper', '50ml', 'BK-SN-50', 1899, 2399, 80),
-  ('bosking-royal-oud', '50ml', 'BK-RO-50', 2299, 2799, 45),
-  ('bosking-royal-oud', '100ml', 'BK-RO-100', 3499, 4199, 32),
-  ('bosking-noir-bergamot', '50ml', 'BK-NB-50', 1799, 2199, 60),
-  ('bosking-noir-bergamot', '100ml', 'BK-NB-100', 2799, 3399, 40),
-  ('bosking-velvet-rose', '50ml', 'BK-VR-50', 1999, 2499, 50),
-  ('bosking-velvet-rose', '100ml', 'BK-VR-100', 2999, 3699, 28),
-  ('bosking-saffron-mist', '50ml', 'BK-SM-50', 2199, 2699, 38),
-  ('bosking-saffron-mist', '100ml', 'BK-SM-100', 3299, 3999, 24),
-  ('bosking-discovery-set', '4 × 5ml', 'BK-DS-20', 699, 999, 120)
+  ('boskin-sniper', '100ml', 'BSK-SN-100', 699, 4999, 65),
+  ('boskin-phantom', '100ml', 'BSK-PH-100', 699, 4999, 52),
+  ('boskin-venom', '100ml', 'BSK-VN-100', 699, 4999, 44),
+  ('boskin-royal', '100ml', 'BSK-RY-100', 699, 4999, 36),
+  ('boskin-trio-collection', '3 × 100ml', 'BSK-TRIO-300', 1499, 15999, 100)
 ) as v(slug, size_ml, sku, price_inr, compare_at_inr, stock)
   on p.slug = v.slug
 on conflict (sku) do nothing;
@@ -353,8 +332,8 @@ on conflict (sku) do nothing;
 -- Sample authenticity batch codes
 insert into public.product_batches (batch_code, product_name, size_ml, manufactured_date, expiry_date, origin, is_authentic)
 values
-  ('BK-2026-SN01', 'Bosking Sniper (Pour Homme)', '100ml', '2026-12-01', '2029-11-30', 'Mumbai, India', true),
-  ('BK-2026-RO01', 'Bosking Royal Oud', '100ml', '2026-10-15', '2029-10-14', 'Mumbai, India', true),
-  ('BK-2026-NB02', 'Bosking Noir Bergamot', '50ml', '2026-11-01', '2029-10-31', 'Mumbai, India', true),
-  ('BK-2026-VR03', 'Bosking Velvet Rose', '100ml', '2026-11-20', '2029-11-19', 'Mumbai, India', true)
+  ('BSK-2026-SN01', 'Boskin Sniper (Pour Homme)', '100ml', '2026-12-01', '2029-11-30', 'Mumbai, India', true),
+  ('BSK-2026-PH02', 'Boskin Phantom', '100ml', '2026-12-05', '2029-12-04', 'Mumbai, India', true),
+  ('BSK-2026-VN03', 'Boskin Venom', '100ml', '2026-12-08', '2029-12-07', 'Mumbai, India', true),
+  ('BSK-2026-RY04', 'Boskin Royal', '100ml', '2026-12-10', '2029-12-09', 'Mumbai, India', true)
 on conflict (batch_code) do nothing;

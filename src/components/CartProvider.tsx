@@ -16,15 +16,19 @@ interface CartContextValue {
   openCart: () => void;
   closeCart: () => void;
   addItem: (item: Omit<CartItem, "quantity">, qty?: number) => void;
-  updateQuantity: (variantId: string, quantity: number) => void;
-  removeItem: (variantId: string) => void;
+  updateQuantity: (key: string, quantity: number) => void;
+  removeItem: (key: string) => void;
   clearCart: () => void;
   totalItems: number;
   subtotalInr: number;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
-const STORAGE_KEY = "bosking_cart_v1";
+const STORAGE_KEY = "boskin_cart_v1";
+
+export function getCartItemKey(item: Pick<CartItem, "cartKey" | "variantId" | "sizeMl">): string {
+  return item.cartKey || `${item.variantId}::${item.sizeMl}`;
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -64,38 +68,39 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addItem = useCallback(
     (item: Omit<CartItem, "quantity">, qty = 1) => {
+      const targetKey = getCartItemKey(item);
       setItems((prev) => {
-        const existing = prev.find((i) => i.variantId === item.variantId);
+        const existing = prev.find((i) => getCartItemKey(i) === targetKey);
         if (existing) {
           return prev.map((i) =>
-            i.variantId === item.variantId
+            getCartItemKey(i) === targetKey
               ? { ...i, quantity: Math.min(20, i.quantity + qty) }
               : i
           );
         }
-        return [...prev, { ...item, quantity: qty }];
+        return [...prev, { ...item, cartKey: targetKey, quantity: qty }];
       });
       setIsOpen(true);
     },
     []
   );
 
-  const updateQuantity = useCallback((variantId: string, quantity: number) => {
+  const updateQuantity = useCallback((key: string, quantity: number) => {
     if (quantity <= 0) {
-      setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+      setItems((prev) => prev.filter((i) => getCartItemKey(i) !== key));
       return;
     }
     setItems((prev) =>
       prev.map((i) =>
-        i.variantId === variantId
+        getCartItemKey(i) === key
           ? { ...i, quantity: Math.min(20, quantity) }
           : i
       )
     );
   }, []);
 
-  const removeItem = useCallback((variantId: string) => {
-    setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+  const removeItem = useCallback((key: string) => {
+    setItems((prev) => prev.filter((i) => getCartItemKey(i) !== key));
   }, []);
 
   const clearCart = useCallback(() => {

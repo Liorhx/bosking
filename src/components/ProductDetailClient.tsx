@@ -7,6 +7,7 @@ import { Clock, Crown, ShieldCheck, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { LUXURY_EASE, Tilt3DCard } from "@/components/motion/MotionPrimitives";
 import { formatINR } from "@/lib/constants";
+import { getScentTheme } from "@/lib/scent-themes";
 import type { Product } from "@/types";
 
 export function ProductDetailClient({ product }: { product: Product }) {
@@ -16,6 +17,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
   const variants = product.variants || [];
   const activeVariant = variants[selectedIdx] || variants[0];
+  const theme = getScentTheme(product.slug);
 
   if (!activeVariant) return null;
 
@@ -27,7 +29,10 @@ export function ProductDetailClient({ product }: { product: Product }) {
         transition={{ duration: 0.6, ease: LUXURY_EASE }}
       >
         <Tilt3DCard floatIdle intensity={9} className="rounded-2xl sm:rounded-3xl">
-          <div className="relative overflow-hidden rounded-2xl border border-[#c8a46b]/40 bg-[#141210] p-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.75)] sm:rounded-3xl sm:p-3">
+          <div
+            style={{ borderColor: theme.borderHex }}
+            className="relative overflow-hidden rounded-2xl border bg-[#141210] p-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.75)] sm:rounded-3xl sm:p-3"
+          >
             <motion.div
               aria-hidden
               animate={{ x: ["-130%", "230%"] }}
@@ -57,19 +62,25 @@ export function ProductDetailClient({ product }: { product: Product }) {
         transition={{ duration: 0.55, delay: 0.08, ease: LUXURY_EASE }}
         className="flex flex-col justify-center"
       >
-        <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#c8a46b]">
+        <span
+          style={{ color: theme.accentHex }}
+          className="text-[11px] font-semibold uppercase tracking-[0.2em]"
+        >
           {product.category} · {product.concentration}
         </span>
 
-        <h1 className="mt-1.5 font-display text-3xl text-[#f5efe6] sm:text-5xl">
+        <h1 className="mt-1.5 text-3xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-5xl">
           {product.name}
         </h1>
-        <p className="mt-1.5 text-sm text-[#cbb896] sm:text-base">
+        <p className="mt-1.5 text-sm sm:text-base" style={{ color: theme.lightHex }}>
           {product.subtitle}
         </p>
 
         <div className="mt-4 flex items-baseline gap-3">
-          <span className="text-2xl font-semibold text-[#ead09a] sm:text-3xl">
+          <span
+            style={{ color: theme.lightHex }}
+            className="text-2xl font-bold sm:text-3xl"
+          >
             {formatINR(activeVariant.price_inr)}
           </span>
           {activeVariant.compare_at_inr && (
@@ -98,9 +109,18 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 type="button"
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedIdx(idx)}
+                style={
+                  idx === selectedIdx
+                    ? {
+                        borderColor: theme.accentHex,
+                        backgroundColor: theme.badgeBg,
+                        color: theme.lightHex,
+                      }
+                    : undefined
+                }
                 className={`rounded-xl border px-4 py-2 text-xs font-medium transition sm:text-sm ${
                   idx === selectedIdx
-                    ? "border-[#c8a46b] bg-[#c8a46b]/15 text-[#ead09a]"
+                    ? ""
                     : "border-[#2a241d] bg-[#141210] text-[#cbb896] hover:border-[#66543c]"
                 }`}
               >
@@ -150,18 +170,28 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 qty
               )
             }
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#c8a46b] px-6 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#0b0a09] shadow-[0_0_24px_rgba(200,164,107,0.25)] transition hover:bg-[#ead09a]"
+            style={{ backgroundColor: theme.accentHex }}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#0b0a09] shadow-lg transition hover:brightness-110"
           >
             <ShoppingBag className="h-4 w-4" />
             Add to Bag
           </motion.button>
         </div>
 
-        {/* Olfactory Notes Pyramid */}
+        {/* Olfactory Notes Pyramid + Ingredient Visual */}
         <div className="mt-6 space-y-3 rounded-2xl border border-[#2a241d] bg-[#141210] p-4">
-          <h2 className="font-display text-xl text-[#ead09a]">
-            Olfactory Architecture
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2
+              className="text-base font-bold uppercase tracking-wide"
+              style={{ color: theme.lightHex }}
+            >
+              Olfactory Architecture
+            </h2>
+            <span className="text-[10px] uppercase tracking-widest text-[#a69984]">
+              {theme.moodLabel}
+            </span>
+          </div>
+
           <div className="grid gap-3 text-xs sm:grid-cols-3">
             <div>
               <p className="font-semibold uppercase tracking-wider text-[#a69984]">
@@ -189,17 +219,38 @@ export function ProductDetailClient({ product }: { product: Product }) {
             </div>
           </div>
 
+          <div className="flex items-center gap-3 rounded-xl border border-[#2a241d] bg-[#0b0a09] p-2.5">
+            <Image
+              src={theme.editorialImage}
+              alt={`${product.name} raw ingredients`}
+              width={64}
+              height={64}
+              className="h-14 w-14 rounded-lg object-cover"
+            />
+            <div className="text-xs text-[#cbb896]">
+              <p className="font-semibold text-[#f5efe6]">
+                Small-Batch Raw Oil Extraction
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#a69984]">
+                Macerated 6 weeks with natural oud resins, saffron &amp; botanicals.
+              </p>
+            </div>
+          </div>
+
           <div className="flex flex-wrap gap-5 border-t border-[#2a241d] pt-3 text-xs text-[#cbb896]">
             <span className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-[#c8a46b]" />
+              <Clock className="h-3.5 w-3.5" style={{ color: theme.accentHex }} />
               Longevity: {product.longevity}
             </span>
             <span className="flex items-center gap-1.5">
-              <Crown className="h-3.5 w-3.5 text-[#c8a46b]" />
+              <Crown className="h-3.5 w-3.5" style={{ color: theme.accentHex }} />
               Occasion: {product.occasion}
             </span>
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#c8a46b]" />
+              <ShieldCheck
+                className="h-3.5 w-3.5"
+                style={{ color: theme.accentHex }}
+              />
               Batch Verified
             </span>
           </div>

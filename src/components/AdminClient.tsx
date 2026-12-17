@@ -31,7 +31,7 @@ export function AdminClient({
   // Add perfume form
   const [prodName, setProdName] = useState("");
   const [prodSubtitle, setProdSubtitle] = useState("");
-  const [prodCategory, setProdCategory] = useState("Oud & Woody");
+  const [prodCategory, setProdCategory] = useState("Smoked Oud & Spice");
   const [prodSize, setProdSize] = useState("100ml");
   const [prodPrice, setProdPrice] = useState("2999");
   const [prodStock, setProdStock] = useState("40");
@@ -176,7 +176,7 @@ export function AdminClient({
             Fulfillment &amp; Catalog Control
           </p>
           <h1 className="mt-1 font-display text-4xl text-[#f5efe6]">
-            Bosking Admin Dashboard
+            Boskin Admin Dashboard
           </h1>
           {!isLiveSupabase && (
             <p className="mt-1 text-xs text-[#cbb896]">
@@ -390,7 +390,7 @@ export function AdminClient({
                 required
                 value={prodName}
                 onChange={(e) => setProdName(e.target.value)}
-                placeholder="e.g. Bosking Midnight Musk"
+                placeholder="e.g. Boskin Midnight Musk"
                 className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
               />
             </div>
@@ -418,10 +418,10 @@ export function AdminClient({
                   onChange={(e) => setProdCategory(e.target.value)}
                   className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
                 >
-                  <option value="Oud & Woody">Oud &amp; Woody</option>
-                  <option value="Fresh & Citrus">Fresh &amp; Citrus</option>
-                  <option value="Floral & Amber">Floral &amp; Amber</option>
-                  <option value="Discovery Set">Discovery Set</option>
+                  <option value="Smoked Oud & Spice">Smoked Oud &amp; Spice</option>
+                  <option value="Nocturnal Fresh">Nocturnal Fresh</option>
+                  <option value="Dark Spice & Leather">Dark Spice &amp; Leather</option>
+                  <option value="Royal Rose & Oud">Royal Rose &amp; Oud</option>
                 </select>
               </div>
               <div>

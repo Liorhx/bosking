@@ -69,7 +69,7 @@ export async function PATCH(request: Request) {
       body.eventDescription?.trim() ||
       (body.tracking_number
         ? `Updated with courier ${body.courier_name || "partner"} (Tracking: ${body.tracking_number}).`
-        : "Order progress updated by Bosking fulfillment team.");
+        : "Order progress updated by Boskin fulfillment team.");
 
     if (!isSupabaseAdminConfigured()) {
       const updated = updateLocalOrderTracking({
@@ -117,7 +117,7 @@ export async function PATCH(request: Request) {
       status: body.tracking_status,
       title: eventTitle,
       description: eventDescription,
-      location: body.eventLocation || "Bosking Fulfillment",
+      location: body.eventLocation || "Boskin Fulfillment",
     });
 
     return NextResponse.json({ order: updated });

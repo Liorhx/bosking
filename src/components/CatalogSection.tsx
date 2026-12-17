@@ -9,15 +9,20 @@ import type { Product } from "@/types";
 export function CatalogSection({ products }: { products: Product[] }) {
   const [selectedCategory, setSelectedCategory] = useState("All");
 
+  const singlePerfumes = useMemo(
+    () => products.filter((p) => p.slug !== "boskin-trio-collection"),
+    [products]
+  );
+
   const categories = useMemo(() => {
-    const unique = Array.from(new Set(products.map((p) => p.category)));
+    const unique = Array.from(new Set(singlePerfumes.map((p) => p.category)));
     return ["All", ...unique];
-  }, [products]);
+  }, [singlePerfumes]);
 
   const filtered = useMemo(() => {
-    if (selectedCategory === "All") return products;
-    return products.filter((p) => p.category === selectedCategory);
-  }, [products, selectedCategory]);
+    if (selectedCategory === "All") return singlePerfumes;
+    return singlePerfumes.filter((p) => p.category === selectedCategory);
+  }, [singlePerfumes, selectedCategory]);
 
   return (
     <section
@@ -27,10 +32,10 @@ export function CatalogSection({ products }: { products: Product[] }) {
       <FadeInUp className="flex flex-col justify-between gap-4 border-b border-[#2a241d] pb-4 md:flex-row md:items-end">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
-            The Collection
+            The Quad Collection
           </p>
-          <h2 className="mt-1 font-display text-2xl text-[#f5efe6] sm:text-3xl">
-            Signature Bosking Fragrances
+          <h2 className="mt-1 text-2xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-3xl">
+            Sniper · Phantom · Venom · Royal
           </h2>
         </div>
 
@@ -49,7 +54,7 @@ export function CatalogSection({ products }: { products: Product[] }) {
               >
                 {active && (
                   <motion.span
-                    layoutId="boskingActiveCategory"
+                    layoutId="boskinActiveCategory"
                     transition={{ type: "spring", stiffness: 360, damping: 28 }}
                     className="absolute inset-0 rounded-full bg-[#c8a46b]"
                   />
@@ -63,7 +68,7 @@ export function CatalogSection({ products }: { products: Product[] }) {
 
       <motion.div
         layout
-        className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
+        className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4"
       >
         {filtered.map((product, idx) => (
           <ProductCard key={product.id} product={product} index={idx} />

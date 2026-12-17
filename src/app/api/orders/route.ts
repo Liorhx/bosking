@@ -16,6 +16,7 @@ interface CheckoutItemInput {
   productId: string;
   variantId: string;
   quantity: number;
+  selectedScents?: string;
 }
 
 interface CheckoutPayload {
@@ -30,7 +31,7 @@ interface CheckoutPayload {
 function generateOrderNumber(): string {
   const random = Math.floor(1000 + Math.random() * 9000);
   const suffix = Date.now().toString().slice(-3);
-  return `BOSK-${random}${suffix}`;
+  return `BSKN-${random}${suffix}`;
 }
 
 export async function GET() {
@@ -97,12 +98,17 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
+      const customSize =
+        product.slug === "boskin-trio-collection" && item.selectedScents?.trim()
+          ? item.selectedScents.trim().slice(0, 120)
+          : variant.size_ml;
+
       subtotal += variant.price_inr * qty;
       resolvedItems.push({
         product_id: product.id,
         variant_id: variant.id,
         product_name: product.name,
-        size_ml: variant.size_ml,
+        size_ml: customSize,
         quantity: qty,
         unit_price_inr: variant.price_inr,
       });
@@ -267,7 +273,7 @@ export async function POST(request: Request) {
           body.paymentMethod === "cod"
             ? `Cash on Delivery order ${orderNumber} received.`
             : `Order ${orderNumber} created. Awaiting online payment confirmation.`,
-        location: "Bosking Storefront",
+        location: "Boskin Storefront",
       });
 
       return NextResponse.json({
@@ -312,7 +318,7 @@ export async function POST(request: Request) {
             body.paymentMethod === "cod"
               ? `Cash on Delivery order ${orderNumber} received.`
               : `Order ${orderNumber} created (${body.paymentMethod.toUpperCase()}).`,
-          location: "Bosking Storefront",
+          location: "Boskin Storefront",
           created_at: new Date().toISOString(),
         },
       ],

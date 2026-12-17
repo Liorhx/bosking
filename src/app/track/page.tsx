@@ -43,13 +43,13 @@ function TrackContent() {
   const initialEmail = searchParams.get("email") || "";
   const justPlaced = searchParams.get("placed") === "1";
 
-  const [orderNumber, setOrderNumber] = useState(initialOrder || "BOSK-1001");
+  const [orderNumber, setOrderNumber] = useState(initialOrder || "BSKN-1001");
   const [email, setEmail] = useState(initialEmail);
   const [tracked, setTracked] = useState<TrackedOrderView | null>(null);
   const [orderError, setOrderError] = useState("");
   const [loadingOrder, setLoadingOrder] = useState(Boolean(initialOrder));
 
-  const [batchCode, setBatchCode] = useState("BK-2026-RO01");
+  const [batchCode, setBatchCode] = useState("BSK-2026-SN01");
   const [batchResult, setBatchResult] = useState<ProductBatch | null>(null);
   const [batchError, setBatchError] = useState("");
   const [loadingBatch, setLoadingBatch] = useState(false);
@@ -144,7 +144,7 @@ function TrackContent() {
         <div className="mb-5 flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-950/30 p-3.5 text-xs text-emerald-200 sm:text-sm">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
           <div>
-            <strong>Thank you for your Bosking order!</strong> Your order ID is{" "}
+            <strong>Thank you for your Boskin order!</strong> Your order ID is{" "}
             <span className="font-mono font-bold">{initialOrder}</span>. Live
             tracking details are shown below.
           </div>
@@ -158,11 +158,11 @@ function TrackContent() {
           <span>Live Shipment Tracking</span>
         </div>
         <h1 className="mt-2 font-display text-4xl text-[#f5efe6]">
-          Track Your Bosking Order
+          Track Your Boskin Order
         </h1>
         <p className="mt-1.5 text-sm text-[#a69984]">
           Enter your Order Number (try sample{" "}
-          <code className="text-[#ead09a]">BOSK-1001</code>) to see live
+          <code className="text-[#ead09a]">BSKN-1001</code>) to see live
           dispatch status and courier timeline.
         </p>
 
@@ -174,7 +174,7 @@ function TrackContent() {
             required
             value={orderNumber}
             onChange={(e) => setOrderNumber(e.target.value)}
-            placeholder="Order Number (e.g. BOSK-1001)"
+            placeholder="Order Number (e.g. BSKN-1001)"
             className="rounded-xl border border-[#2a241d] bg-[#0b0a09] px-4 py-3 text-sm text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none"
           />
           <input
@@ -373,11 +373,11 @@ function TrackContent() {
           <span>Product Authenticity Tracking</span>
         </div>
         <h2 className="mt-2 font-display text-3xl text-[#f5efe6]">
-          Verify Your Bosking Bottle Batch Code
+          Verify Your Boskin Bottle Batch Code
         </h2>
         <p className="mt-1.5 text-sm text-[#a69984]">
-          Enter the batch code printed on the bottom of your Bosking box (try{" "}
-          <code className="text-[#ead09a]">BK-2026-RO01</code>).
+          Enter the batch code printed on the bottom of your Boskin box (try{" "}
+          <code className="text-[#ead09a]">BSK-2026-SN01</code>).
         </p>
 
         <form
@@ -388,7 +388,7 @@ function TrackContent() {
             required
             value={batchCode}
             onChange={(e) => setBatchCode(e.target.value)}
-            placeholder="Batch Code (e.g. BK-2026-RO01)"
+            placeholder="Batch Code (e.g. BSK-2026-SN01)"
             className="flex-1 rounded-xl border border-[#2a241d] bg-[#0b0a09] px-4 py-3 font-mono text-sm uppercase text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none"
           />
           <button
@@ -411,7 +411,7 @@ function TrackContent() {
             <div>
               <p className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
                 <CheckCircle2 className="h-4 w-4" />
-                Authentic Bosking Creation Verified
+                Authentic Boskin Creation Verified
               </p>
               <p className="mt-1 text-base font-medium text-[#f5efe6]">
                 {batchResult.product_name} ({batchResult.size_ml})

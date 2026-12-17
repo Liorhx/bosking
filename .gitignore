@@ -36,6 +36,7 @@ yarn-error.log*
 
 # local preview db
 .bosking-local-db.json
+.boskin-local-db.json
 
 # vercel
 .vercel

@@ -27,7 +27,7 @@ export default function LoginPage() {
       localStorage.setItem(
         "bosking_demo_user",
         JSON.stringify({
-          email: "demo@bosking.in",
+          email: "demo@boskin.in",
           fullName: "Aarav Mehta",
           provider: "google_preview",
         })
@@ -142,7 +142,7 @@ export default function LoginPage() {
       <div className="rounded-3xl border border-[#2a241d] bg-[#141210] p-5 shadow-2xl sm:p-7">
         <div className="text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#c8a46b]">
-            Bosking Member Access
+            Boskin Member Access
           </p>
           <h1 className="mt-2 font-display text-4xl text-[#f5efe6]">
             Login or Sign Up

@@ -4,10 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Crown, ShoppingBag } from "lucide-react";
+import { Clock, Crown, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { LUXURY_EASE, Tilt3DCard } from "@/components/motion/MotionPrimitives";
 import { formatINR } from "@/lib/constants";
+import { getScentTheme } from "@/lib/scent-themes";
 import type { Product } from "@/types";
 
 export function ProductCard({
@@ -22,6 +23,7 @@ export function ProductCard({
 
   const variants = product.variants || [];
   const activeVariant = variants[selectedIdx] || variants[0];
+  const theme = getScentTheme(product.slug);
 
   if (!activeVariant) return null;
 
@@ -49,7 +51,10 @@ export function ProductCard({
       className="h-full"
     >
       <Tilt3DCard intensity={6} className="h-full rounded-2xl">
-        <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#2a241d] bg-[#141210] shadow-[0_14px_35px_rgba(0,0,0,0.45)] transition hover:border-[#c8a46b]/60">
+        <div
+          style={{ borderColor: theme.borderHex }}
+          className="group flex h-full flex-col overflow-hidden rounded-2xl border bg-[#141210] shadow-[0_14px_35px_rgba(0,0,0,0.45)] transition hover:shadow-[0_20px_45px_rgba(0,0,0,0.65)]"
+        >
           <Link
             href={`/products/${product.slug}`}
             className="relative block aspect-square overflow-hidden bg-[#0e0c0a]"
@@ -62,26 +67,42 @@ export function ProductCard({
               className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
             />
             <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-              <span className="rounded-full border border-[#c8a46b]/40 bg-[#0b0a09]/85 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[#ead09a] backdrop-blur-sm">
+              <span
+                style={{
+                  borderColor: theme.borderHex,
+                  color: theme.lightHex,
+                }}
+                className="rounded-full border bg-[#0b0a09]/85 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm"
+              >
                 {product.category}
               </span>
               {discountPct > 0 && (
-                <span className="rounded-full bg-[#c8a46b] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0b0a09]">
-                  Save {discountPct}%
+                <span
+                  style={{ backgroundColor: theme.accentHex }}
+                  className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0b0a09]"
+                >
+                  ₹{activeVariant.compare_at_inr! - activeVariant.price_inr} OFF
                 </span>
               )}
             </div>
           </Link>
 
           <div className="flex flex-1 flex-col p-4">
-            <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-[#a69984]">
-              <Crown className="h-3 w-3 text-[#c8a46b]" />
-              <span>{product.concentration}</span>
+            <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.12em] text-[#a69984]">
+              <span className="flex items-center gap-1">
+                <Crown className="h-3 w-3" style={{ color: theme.accentHex }} />
+                {product.concentration}
+              </span>
+              <span className="flex items-center gap-1">
+                <Clock className="h-3 w-3" style={{ color: theme.accentHex }} />
+                {product.longevity}
+              </span>
             </div>
 
             <Link
               href={`/products/${product.slug}`}
-              className="mt-1 font-display text-xl text-[#f5efe6] transition hover:text-[#ead09a] sm:text-2xl"
+              style={{ color: theme.lightHex }}
+              className="mt-1.5 text-lg font-bold uppercase tracking-wide transition hover:brightness-110"
             >
               {product.name}
             </Link>
@@ -105,9 +126,18 @@ export function ProductCard({
                   type="button"
                   whileTap={{ scale: 0.94 }}
                   onClick={() => setSelectedIdx(idx)}
+                  style={
+                    idx === selectedIdx
+                      ? {
+                          borderColor: theme.accentHex,
+                          backgroundColor: theme.badgeBg,
+                          color: theme.lightHex,
+                        }
+                      : undefined
+                  }
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                     idx === selectedIdx
-                      ? "border-[#c8a46b] bg-[#c8a46b]/15 text-[#ead09a]"
+                      ? ""
                       : "border-[#2a241d] text-[#a69984] hover:border-[#5a4a35]"
                   }`}
                 >
@@ -118,7 +148,10 @@ export function ProductCard({
 
             <div className="mt-auto flex items-center justify-between pt-3.5">
               <div>
-                <span className="text-base font-semibold text-[#ead09a] sm:text-lg">
+                <span
+                  style={{ color: theme.lightHex }}
+                  className="text-base font-bold sm:text-lg"
+                >
                   {formatINR(activeVariant.price_inr)}
                 </span>
                 {activeVariant.compare_at_inr && (
@@ -143,7 +176,8 @@ export function ProductCard({
                     imageUrl: product.image_url,
                   })
                 }
-                className="flex items-center gap-1.5 rounded-full bg-[#c8a46b] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#0b0a09] transition hover:bg-[#ead09a]"
+                style={{ backgroundColor: theme.accentHex }}
+                className="flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#0b0a09] transition hover:brightness-110"
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
                 Add

@@ -1,0 +1,72 @@
+export interface ScentTheme {
+  accentHex: string;
+  lightHex: string;
+  badgeBg: string;
+  borderHex: string;
+  glowBg: string;
+  heroBg: string;
+  moodLabel: string;
+  editorialImage: string;
+}
+
+export const SCENT_THEMES: Record<string, ScentTheme> = {
+  "boskin-sniper": {
+    accentHex: "#C8A46B",
+    lightHex: "#EAD09A",
+    badgeBg: "rgba(200, 164, 107, 0.14)",
+    borderHex: "rgba(200, 164, 107, 0.55)",
+    glowBg: "rgba(200, 164, 107, 0.22)",
+    heroBg:
+      "radial-gradient(circle at 65% 35%, rgba(62, 44, 21, 0.85) 0%, #0b0a09 68%)",
+    moodLabel: "Smoked Oud · Tactical Amber",
+    editorialImage: "/editorial/brass-tray-pipette.jpg",
+  },
+  "boskin-phantom": {
+    accentHex: "#8EB4D8",
+    lightHex: "#DCEAF7",
+    badgeBg: "rgba(142, 180, 216, 0.14)",
+    borderHex: "rgba(142, 180, 216, 0.55)",
+    glowBg: "rgba(142, 180, 216, 0.22)",
+    heroBg:
+      "radial-gradient(circle at 65% 35%, rgba(22, 42, 62, 0.9) 0%, #090b0e 68%)",
+    moodLabel: "Moonlit Silver · Crisp Iris",
+    editorialImage: "/editorial/ingredients-flatlay.jpg",
+  },
+  "boskin-venom": {
+    accentHex: "#34D399",
+    lightHex: "#A7F3D0",
+    badgeBg: "rgba(52, 211, 153, 0.14)",
+    borderHex: "rgba(52, 211, 153, 0.55)",
+    glowBg: "rgba(52, 211, 153, 0.2)",
+    heroBg:
+      "radial-gradient(circle at 65% 35%, rgba(14, 54, 40, 0.9) 0%, #070b09 68%)",
+    moodLabel: "Emerald Noir · Spiced Leather",
+    editorialImage: "/editorial/long-lasting-splash.jpg",
+  },
+  "boskin-royal": {
+    accentHex: "#FB7185",
+    lightHex: "#FDE68A",
+    badgeBg: "rgba(251, 113, 133, 0.15)",
+    borderHex: "rgba(251, 113, 133, 0.55)",
+    glowBg: "rgba(251, 113, 133, 0.22)",
+    heroBg:
+      "radial-gradient(circle at 65% 35%, rgba(68, 17, 30, 0.9) 0%, #0b0708 68%)",
+    moodLabel: "Imperial Rose · Molten Oud",
+    editorialImage: "/editorial/oud-smoke-rose.jpg",
+  },
+  "boskin-trio-collection": {
+    accentHex: "#C8A46B",
+    lightHex: "#EAD09A",
+    badgeBg: "rgba(200, 164, 107, 0.15)",
+    borderHex: "rgba(200, 164, 107, 0.6)",
+    glowBg: "rgba(200, 164, 107, 0.24)",
+    heroBg:
+      "radial-gradient(circle at 65% 35%, rgba(62, 44, 21, 0.85) 0%, #0b0a09 68%)",
+    moodLabel: "Pick Any 3 of 4 · ₹1,499",
+    editorialImage: "/editorial/ingredients-flatlay.jpg",
+  },
+};
+
+export function getScentTheme(slug: string): ScentTheme {
+  return SCENT_THEMES[slug] || SCENT_THEMES["boskin-sniper"];
+}

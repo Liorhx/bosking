@@ -1,3 +1,4 @@
 .env.local
 .bosking-local-db.json
+.boskin-local-db.json
 *.log

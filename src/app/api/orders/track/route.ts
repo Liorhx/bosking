@@ -8,7 +8,7 @@ export async function GET(request: Request) {
 
   if (!orderNumber?.trim()) {
     return NextResponse.json(
-      { error: "Please enter an order number (e.g., BOSK-1001)." },
+      { error: "Please enter an order number (e.g., BSKN-1001)." },
       { status: 400 }
     );
   }

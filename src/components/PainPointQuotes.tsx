@@ -7,11 +7,11 @@ import { LUXURY_EASE } from "@/components/motion/MotionPrimitives";
 const PAIN_POINT_QUOTES = [
   {
     pain: "“Why do most perfumes fade before lunch?”",
-    answer: "25%–30% Pure Extrait Oil · 10–12 Hr Projection",
+    answer: "25%–30% Pure Extrait Oil · 10–16 Hr Projection",
   },
   {
-    pain: "“Afraid of blind-buying a ₹3,000 bottle?”",
-    answer: "Try 4 Scents for ₹699 First + ₹499 Voucher",
+    pain: "“Want multiple luxury scents without spending ₹15,999?”",
+    answer: "Any 100ml for ₹699 · Or Pick Any 3 for Just ₹1,499",
   },
   {
     pain: "“Worried about fake bottles or lost parcels?”",
