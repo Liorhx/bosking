@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CatalogSection } from "@/components/CatalogSection";
 import { EditorialAtelierSection } from "@/components/EditorialAtelierSection";
 import { PainPointQuotes } from "@/components/PainPointQuotes";
@@ -9,7 +10,24 @@ import { getCatalogProducts } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    code?: string;
+    error?: string;
+    error_description?: string;
+  }>;
+}) {
+  const params = await searchParams;
+  if (params.code) {
+    redirect(`/auth/callback?code=${encodeURIComponent(params.code)}&next=/account`);
+  }
+  if (params.error || params.error_description) {
+    const msg = params.error_description || params.error || "oauth_failed";
+    redirect(`/login?error=${encodeURIComponent(msg)}`);
+  }
+
   const products = await getCatalogProducts();
 
   return (
