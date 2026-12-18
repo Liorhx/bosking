@@ -14,7 +14,7 @@ const INITIAL_PRODUCTS: Product[] = [
     id: "prod-boskin-sniper",
     slug: "boskin-sniper",
     name: "Boskin Sniper",
-    subtitle: "Pour Homme · Smoked Oud & Tactical Spice",
+    subtitle: "Smoked Oud & Spice",
     category: "Smoked Oud & Spice",
     concentration: "Eau de Parfum (25% Oil)",
     description:
@@ -43,7 +43,7 @@ const INITIAL_PRODUCTS: Product[] = [
     id: "prod-boskin-phantom",
     slug: "boskin-phantom",
     name: "Boskin Phantom",
-    subtitle: "Nocturnal Bergamot, Silver Iris & White Smoke",
+    subtitle: "Fresh Bergamot & Iris",
     category: "Nocturnal Fresh",
     concentration: "Eau de Parfum (24% Oil)",
     description:
@@ -72,7 +72,7 @@ const INITIAL_PRODUCTS: Product[] = [
     id: "prod-boskin-venom",
     slug: "boskin-venom",
     name: "Boskin Venom",
-    subtitle: "Electric Saffron, Black Orchid & Dark Leather",
+    subtitle: "Saffron & Dark Leather",
     category: "Dark Spice & Leather",
     concentration: "Extrait de Parfum (28% Oil)",
     description:
@@ -101,7 +101,7 @@ const INITIAL_PRODUCTS: Product[] = [
     id: "prod-boskin-royal",
     slug: "boskin-royal",
     name: "Boskin Royal",
-    subtitle: "Imperial Agarwood, Damask Rose & Molten Amber",
+    subtitle: "Damask Rose & Oud",
     category: "Royal Rose & Oud",
     concentration: "Extrait de Parfum (30% Oil)",
     description:

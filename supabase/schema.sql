@@ -241,7 +241,7 @@ values
   (
     'boskin-sniper',
     'Boskin Sniper',
-    'Pour Homme · Smoked Oud & Tactical Spice',
+    'Smoked Oud & Spice',
     'Smoked Oud & Spice',
     'Eau de Parfum (25% Oil)',
     'Precision-crafted for bold presence. Opening with crisp black cardamom and bergamot before locking onto smoked cedarwood, vetiver, and dark leather-amber.',
@@ -256,7 +256,7 @@ values
   (
     'boskin-phantom',
     'Boskin Phantom',
-    'Nocturnal Bergamot, Silver Iris & White Smoke',
+    'Fresh Bergamot & Iris',
     'Nocturnal Fresh',
     'Eau de Parfum (24% Oil)',
     'Cool, mysterious, and magnetic. Chilled juniper and crisp bergamot melt into powdery silver iris, salted driftwood, and clean white musk.',
@@ -271,7 +271,7 @@ values
   (
     'boskin-venom',
     'Boskin Venom',
-    'Electric Saffron, Black Orchid & Dark Leather',
+    'Saffron & Dark Leather',
     'Dark Spice & Leather',
     'Extrait de Parfum (28% Oil)',
     'Intoxicating and unapologetic. Fiery Kashmiri saffron and green cardamom strike through dark orchid, smoked patchouli, and resinous leather.',
@@ -286,7 +286,7 @@ values
   (
     'boskin-royal',
     'Boskin Royal',
-    'Imperial Agarwood, Damask Rose & Molten Amber',
+    'Damask Rose & Oud',
     'Royal Rose & Oud',
     'Extrait de Parfum (30% Oil)',
     'Our highest concentration crown jewel. Velvet Damask rose petals steeped in aged Assam agarwood, molten golden amber, and royal sandalwood.',
