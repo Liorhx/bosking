@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import {
   getSiteUrl,
-  isCashfreeConfigured,
   isRazorpayConfigured,
   isSupabaseAdminConfigured,
   isSupabaseConfigured,
@@ -16,7 +15,6 @@ export async function GET() {
       supabasePublic: isSupabaseConfigured(),
       supabaseAdmin: isSupabaseAdminConfigured(),
       razorpay: isRazorpayConfigured(),
-      cashfree: isCashfreeConfigured(),
     },
   });
 }

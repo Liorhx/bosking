@@ -3,8 +3,6 @@ import { getCatalogProducts, getUserOrders } from "@/lib/catalog";
 import { FREE_SHIPPING_THRESHOLD_INR, STANDARD_SHIPPING_FEE_INR } from "@/lib/constants";
 import { createLocalOrder } from "@/lib/demo-store";
 import {
-  getSiteUrl,
-  isCashfreeConfigured,
   isRazorpayConfigured,
   isSupabaseAdminConfigured,
   isSupabaseConfigured,
@@ -127,13 +125,20 @@ export async function POST(request: Request) {
       userId = data.user?.id ?? null;
     }
 
+    if (!isRazorpayConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Razorpay is not configured yet. Add NEXT_PUBLIC_RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment variables.",
+        },
+        { status: 400 }
+      );
+    }
+
     let gatewayOrderId: string | null = null;
     let razorpayKeyId: string | null = null;
-    let cashfreeSessionId: string | null = null;
-    let cashfreeEnv: "sandbox" | "production" = "sandbox";
 
-    // Optional Razorpay order creation
-    if (body.paymentMethod === "razorpay" && isRazorpayConfigured()) {
+    {
       const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!;
       const keySecret = process.env.RAZORPAY_KEY_SECRET!;
       const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
@@ -168,59 +173,8 @@ export async function POST(request: Request) {
       razorpayKeyId = keyId;
     }
 
-    // Optional Cashfree order creation
-    if (body.paymentMethod === "cashfree" && isCashfreeConfigured()) {
-      cashfreeEnv =
-        process.env.CASHFREE_ENV === "production" ? "production" : "sandbox";
-      const baseUrl =
-        cashfreeEnv === "production"
-          ? "https://api.cashfree.com/pg/orders"
-          : "https://sandbox.cashfree.com/pg/orders";
-
-      const cfRes = await fetch(baseUrl, {
-        method: "POST",
-        headers: {
-          "x-client-id": process.env.CASHFREE_APP_ID!,
-          "x-client-secret": process.env.CASHFREE_SECRET_KEY!,
-          "x-api-version": "2023-08-01",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          order_id: orderNumber,
-          order_amount: total,
-          order_currency: "INR",
-          customer_details: {
-            customer_id: userId || `guest_${phoneDigits.slice(-10)}`,
-            customer_name: body.customerName.trim(),
-            customer_email: body.customerEmail.trim(),
-            customer_phone: phoneDigits.slice(-10),
-          },
-          order_meta: {
-            return_url: `${getSiteUrl()}/track?order=${orderNumber}&email=${encodeURIComponent(
-              body.customerEmail.trim()
-            )}`,
-          },
-        }),
-      });
-
-      if (!cfRes.ok) {
-        const errText = await cfRes.text();
-        return NextResponse.json(
-          { error: `Cashfree order creation failed: ${errText}` },
-          { status: 502 }
-        );
-      }
-
-      const cfData = (await cfRes.json()) as {
-        cf_order_id?: string;
-        payment_session_id?: string;
-      };
-      gatewayOrderId = cfData.cf_order_id || orderNumber;
-      cashfreeSessionId = cfData.payment_session_id || null;
-    }
-
-    const paymentStatus =
-      body.paymentMethod === "cod" ? "cod_pending" : "pending";
+    const paymentMethod: PaymentMethod = "razorpay";
+    const paymentStatus = "pending";
 
     // Persist in Supabase if configured with Service Role, otherwise local store
     if (isSupabaseAdminConfigured()) {
@@ -234,7 +188,7 @@ export async function POST(request: Request) {
           customer_name: body.customerName.trim(),
           customer_phone: body.customerPhone.trim(),
           shipping_address: body.shippingAddress,
-          payment_method: body.paymentMethod,
+          payment_method: paymentMethod,
           payment_status: paymentStatus,
           payment_gateway_order_id: gatewayOrderId,
           subtotal_inr: subtotal,
@@ -269,10 +223,7 @@ export async function POST(request: Request) {
         order_id: insertedOrder.id,
         status: "placed",
         title: "Order Placed",
-        description:
-          body.paymentMethod === "cod"
-            ? `Cash on Delivery order ${orderNumber} received.`
-            : `Order ${orderNumber} created. Awaiting online payment confirmation.`,
+        description: `Order ${orderNumber} created. Awaiting Razorpay confirmation.`,
         location: "Boskin Storefront",
       });
 
@@ -281,11 +232,9 @@ export async function POST(request: Request) {
         orderNumber,
         totalInr: total,
         gateway: {
-          mode: body.paymentMethod,
+          mode: paymentMethod,
           razorpayOrderId: gatewayOrderId,
           razorpayKeyId,
-          cashfreeSessionId,
-          cashfreeEnv,
         },
       });
     }
@@ -299,7 +248,7 @@ export async function POST(request: Request) {
       customer_name: body.customerName.trim(),
       customer_phone: body.customerPhone.trim(),
       shipping_address: body.shippingAddress,
-      payment_method: body.paymentMethod,
+      payment_method: paymentMethod,
       payment_status: paymentStatus,
       payment_gateway_order_id: gatewayOrderId,
       subtotal_inr: subtotal,
@@ -314,10 +263,7 @@ export async function POST(request: Request) {
           id: `evt-${Date.now()}`,
           status: "placed",
           title: "Order Placed",
-          description:
-            body.paymentMethod === "cod"
-              ? `Cash on Delivery order ${orderNumber} received.`
-              : `Order ${orderNumber} created (${body.paymentMethod.toUpperCase()}).`,
+          description: `Order ${orderNumber} created (RAZORPAY).`,
           location: "Boskin Storefront",
           created_at: new Date().toISOString(),
         },
@@ -331,11 +277,9 @@ export async function POST(request: Request) {
       orderNumber,
       totalInr: total,
       gateway: {
-        mode: body.paymentMethod,
+        mode: paymentMethod,
         razorpayOrderId: gatewayOrderId,
         razorpayKeyId,
-        cashfreeSessionId,
-        cashfreeEnv,
       },
     });
   } catch (err) {

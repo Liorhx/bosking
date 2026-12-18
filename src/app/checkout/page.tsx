@@ -9,8 +9,6 @@ import {
   CreditCard,
   Lock,
   Phone,
-  ShieldCheck,
-  Truck,
 } from "lucide-react";
 import { getCartItemKey, useCart } from "@/components/CartProvider";
 import {
@@ -25,9 +23,6 @@ declare global {
   interface Window {
     Razorpay?: new (options: Record<string, unknown>) => {
       open: () => void;
-    };
-    Cashfree?: (opts: { mode: "sandbox" | "production" }) => {
-      checkout: (opts: { paymentSessionId: string; redirectTarget: string }) => void;
     };
   }
 }
@@ -58,7 +53,7 @@ export default function CheckoutPage() {
   const [city, setCity] = useState("");
   const [stateName, setStateName] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("razorpay");
+  const paymentMethod: PaymentMethod = "razorpay";
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -123,8 +118,6 @@ export default function CheckoutPage() {
           mode: PaymentMethod;
           razorpayOrderId: string | null;
           razorpayKeyId: string | null;
-          cashfreeSessionId: string | null;
-          cashfreeEnv: "sandbox" | "production";
         };
       };
 
@@ -136,85 +129,64 @@ export default function CheckoutPage() {
 
       const orderNumber = data.orderNumber;
 
-      // 1. Live Razorpay Modal if configured
-      if (
-        paymentMethod === "razorpay" &&
-        data.gateway?.razorpayOrderId &&
-        data.gateway?.razorpayKeyId
-      ) {
-        const ok = await loadScript(
-          "https://checkout.razorpay.com/v1/checkout.js"
-        );
-        if (!ok || !window.Razorpay) {
-          setError("Could not load Razorpay checkout. Please try again.");
-          setSubmitting(false);
-          return;
-        }
-
-        const rzp = new window.Razorpay({
-          key: data.gateway.razorpayKeyId,
-          amount: (data.totalInr || totalInr) * 100,
-          currency: "INR",
-          name: "BOSKIN PERFUMES",
-          description: `Order ${orderNumber}`,
-          order_id: data.gateway.razorpayOrderId,
-          prefill: {
-            name: customerName,
-            email: customerEmail,
-            contact: customerPhone,
-          },
-          theme: { color: "#c8a46b" },
-          handler: async (response: {
-            razorpay_order_id: string;
-            razorpay_payment_id: string;
-            razorpay_signature: string;
-          }) => {
-            await fetch("/api/payments/razorpay/verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                orderNumber,
-                ...response,
-              }),
-            });
-            clearCart();
-            router.push(
-              `/track?order=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(
-                customerEmail
-              )}&placed=1`
-            );
-          },
-        });
-        rzp.open();
+      if (!data.gateway?.razorpayOrderId || !data.gateway?.razorpayKeyId) {
+        setError("Razorpay order could not be initialized.");
         setSubmitting(false);
         return;
       }
 
-      // 2. Live Cashfree Modal if configured
-      if (paymentMethod === "cashfree" && data.gateway?.cashfreeSessionId) {
-        const ok = await loadScript(
-          "https://sdk.cashfree.com/js/v3/cashfree.js"
-        );
-        if (ok && window.Cashfree) {
-          const cf = window.Cashfree({
-            mode: data.gateway.cashfreeEnv || "sandbox",
-          });
-          clearCart();
-          cf.checkout({
-            paymentSessionId: data.gateway.cashfreeSessionId,
-            redirectTarget: "_self",
-          });
-          return;
-        }
+      const ok = await loadScript("https://checkout.razorpay.com/v1/checkout.js");
+      if (!ok || !window.Razorpay) {
+        setError("Could not load Razorpay checkout. Please try again.");
+        setSubmitting(false);
+        return;
       }
 
-      // 3. COD or Preview Mode confirmation
-      clearCart();
-      router.push(
-        `/track?order=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(
-          customerEmail
-        )}&placed=1`
-      );
+      const rzp = new window.Razorpay({
+        key: data.gateway.razorpayKeyId,
+        amount: (data.totalInr || totalInr) * 100,
+        currency: "INR",
+        name: "BOSKIN PERFUMES",
+        description: `Order ${orderNumber}`,
+        order_id: data.gateway.razorpayOrderId,
+        prefill: {
+          name: customerName,
+          email: customerEmail,
+          contact: customerPhone,
+        },
+        theme: { color: "#c8a46b" },
+        modal: {
+          ondismiss: () => {
+            setSubmitting(false);
+          },
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          const verifyRes = await fetch("/api/payments/razorpay/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderNumber,
+              ...response,
+            }),
+          });
+          if (!verifyRes.ok) {
+            setError("Payment verification failed. Contact support if charged.");
+            setSubmitting(false);
+            return;
+          }
+          clearCart();
+          router.push(
+            `/track?order=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(
+              customerEmail
+            )}&placed=1`
+          );
+        },
+      });
+      rzp.open();
     } catch {
       setError("Network error while placing order. Please try again.");
       setSubmitting(false);
@@ -389,100 +361,23 @@ export default function CheckoutPage() {
 
           <div className="border-t border-[#2a241d] pt-6">
             <h2 className="font-display text-2xl text-[#ead09a]">
-              3. Payment Method
+              3. Payment
             </h2>
-            <div className="mt-4 grid gap-3">
-              <label
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
-                  paymentMethod === "razorpay"
-                    ? "border-[#c8a46b] bg-[#c8a46b]/10"
-                    : "border-[#2a241d] bg-[#0b0a09]"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  checked={paymentMethod === "razorpay"}
-                  onChange={() => setPaymentMethod("razorpay")}
-                  className="mt-1 accent-[#c8a46b]"
-                />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-sm font-semibold text-[#f5efe6]">
-                      <CreditCard className="h-4 w-4 text-[#c8a46b]" />
-                      Razorpay (UPI, Cards, Netbanking)
-                    </span>
-                    <span className="rounded-full bg-[#1f1a14] px-2.5 py-0.5 text-[10px] text-[#ead09a]">
-                      Auto Mobile OTP
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#a69984]">
-                    Handles UPI &amp; mobile OTP verification automatically inside
-                    Razorpay&apos;s modal at ₹0 extra OTP fee.
-                  </p>
+            <div className="mt-3 flex items-start gap-3 rounded-xl border border-[#c8a46b] bg-[#c8a46b]/10 p-4">
+              <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#c8a46b]" />
+              <div className="flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-[#f5efe6]">
+                    Razorpay Secure Checkout
+                  </span>
+                  <span className="rounded-full bg-[#1f1a14] px-2.5 py-0.5 text-[10px] text-[#ead09a]">
+                    UPI · Cards · Netbanking
+                  </span>
                 </div>
-              </label>
-
-              <label
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
-                  paymentMethod === "cashfree"
-                    ? "border-[#c8a46b] bg-[#c8a46b]/10"
-                    : "border-[#2a241d] bg-[#0b0a09]"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  checked={paymentMethod === "cashfree"}
-                  onChange={() => setPaymentMethod("cashfree")}
-                  className="mt-1 accent-[#c8a46b]"
-                />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-sm font-semibold text-[#f5efe6]">
-                      <ShieldCheck className="h-4 w-4 text-[#c8a46b]" />
-                      Cashfree Payments (UPI, Wallets, Cards)
-                    </span>
-                    <span className="rounded-full bg-[#1f1a14] px-2.5 py-0.5 text-[10px] text-[#ead09a]">
-                      Auto Mobile OTP
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#a69984]">
-                    Cashfree verifies mobile OTP directly inside its secure
-                    checkout modal.
-                  </p>
-                </div>
-              </label>
-
-              <label
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
-                  paymentMethod === "cod"
-                    ? "border-[#c8a46b] bg-[#c8a46b]/10"
-                    : "border-[#2a241d] bg-[#0b0a09]"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  checked={paymentMethod === "cod"}
-                  onChange={() => setPaymentMethod("cod")}
-                  className="mt-1 accent-[#c8a46b]"
-                />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-sm font-semibold text-[#f5efe6]">
-                      <Truck className="h-4 w-4 text-[#c8a46b]" />
-                      Cash on Delivery (COD)
-                    </span>
-                    <span className="rounded-full bg-[#1f1a14] px-2.5 py-0.5 text-[10px] text-[#ead09a]">
-                      ₹0 Gateway Fee
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#a69984]">
-                    Pay by cash or UPI QR when your Boskin parcel arrives.
-                  </p>
-                </div>
-              </label>
+                <p className="mt-1 text-xs text-[#a69984]">
+                  Pay securely with UPI, Credit/Debit Card, or Netbanking.
+                </p>
+              </div>
             </div>
           </div>
 
@@ -493,8 +388,8 @@ export default function CheckoutPage() {
           >
             <Lock className="h-4 w-4" />
             {submitting
-              ? "Processing Order..."
-              : `Place Order · ${formatINR(totalInr)}`}
+              ? "Opening Razorpay..."
+              : `Pay ${formatINR(totalInr)} with Razorpay`}
           </button>
         </form>
 

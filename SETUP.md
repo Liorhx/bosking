@@ -50,10 +50,9 @@ Supabase's default mailer is limited to ~2 emails/hour. Since you own a domain:
 
 ---
 
-## 4. Connect Razorpay or Cashfree (Free Mobile OTP at Checkout)
-- Add `NEXT_PUBLIC_RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` (or `CASHFREE_APP_ID` + `CASHFREE_SECRET_KEY`) in `.env.local` / Vercel.
-- Phone number is collected only at `/checkout`, and Razorpay/Cashfree handles mobile OTP verification inside its modal for free.
-- Cash on Delivery (COD) works with \$0 gateway fees.
+## 4. Connect Razorpay (Free Mobile OTP at Checkout)
+- Add `NEXT_PUBLIC_RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `.env` / Vercel.
+- Phone number is collected only at `/checkout`, and Razorpay handles UPI & mobile OTP verification inside its modal.
 
 ---
 

@@ -7,8 +7,8 @@ export type TrackingStatus =
   | "delivered"
   | "cancelled";
 
-export type PaymentMethod = "razorpay" | "cashfree" | "cod";
-export type PaymentStatus = "pending" | "paid" | "failed" | "cod_pending";
+export type PaymentMethod = "razorpay";
+export type PaymentStatus = "pending" | "paid" | "failed";
 
 export interface ProductVariant {
   id: string;

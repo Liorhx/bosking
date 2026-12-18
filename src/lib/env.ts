@@ -18,10 +18,6 @@ export function isRazorpayConfigured(): boolean {
   );
 }
 
-export function isCashfreeConfigured(): boolean {
-  return Boolean(process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY);
-}
-
 export function getSiteUrl(): string {
   if (process.env.NEXT_PUBLIC_SITE_URL) {
     return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
