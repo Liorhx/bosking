@@ -64,28 +64,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const supabase = createClient();
-    if (!supabase) {
-      let active = true;
-      Promise.resolve().then(() => {
-        if (!active) return;
-        try {
-          const saved = localStorage.getItem("bosking_demo_user");
-          if (saved) {
-            const parsed = JSON.parse(saved) as {
-              email?: string;
-              fullName?: string;
-            };
-            if (parsed.email) setCustomerEmail(parsed.email);
-            if (parsed.fullName) setCustomerName(parsed.fullName);
-          }
-        } catch {
-          // ignore
-        }
-      });
-      return () => {
-        active = false;
-      };
-    }
+    if (!supabase) return;
 
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {

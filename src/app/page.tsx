@@ -31,24 +31,20 @@ export default async function HomePage() {
 
       {/* Compact Track Order & Authenticity Banner */}
       <section className="border-t border-[#2a241d] bg-[#120f0c]">
-        <FadeInUp className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-7 sm:px-6 sm:py-9 md:flex-row md:items-center">
+        <FadeInUp className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-6 sm:px-6 sm:py-8 md:flex-row md:items-center">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#c8a46b]">
-              Order &amp; Bottle Tracking
-            </p>
-            <h2 className="mt-1 text-2xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-3xl">
-              Track Shipment or Verify Batch Code
+            <h2 className="text-xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-2xl">
+              Track Order or Verify Bottle
             </h2>
-            <p className="mt-1 text-xs text-[#a69984] sm:text-sm">
-              Try Order <span className="font-mono text-[#ead09a]">BSKN-1001</span>{" "}
-              or Batch <span className="font-mono text-[#ead09a]">BSK-2026-SN01</span>.
+            <p className="mt-1 text-xs text-[#a69984]">
+              Check live delivery status and batch code authenticity.
             </p>
           </div>
           <Link
             href="/track"
             className="w-full shrink-0 rounded-full border border-[#c8a46b] bg-[#c8a46b]/10 px-6 py-2.5 text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#ead09a] transition hover:bg-[#c8a46b] hover:text-[#0b0a09] sm:w-auto"
           >
-            Open Tracker
+            Track Order
           </Link>
         </FadeInUp>
       </section>

@@ -7,7 +7,7 @@ import type { TrackingStatus } from "@/types";
 
 async function ensureAdmin(): Promise<boolean> {
   if (!isSupabaseConfigured()) {
-    return true; // Local preview mode
+    return false;
   }
   const user = await getCurrentUserSummary();
   return user?.role === "admin";

@@ -7,71 +7,58 @@ import { LUXURY_EASE, Tilt3DCard } from "@/components/motion/MotionPrimitives";
 
 const ATELIER_CARDS = [
   {
-    title: "25%–30% Pure Oil",
-    subtitle: "Lasts 10–16 Hours on Skin",
-    description:
-      "Built for Indian weather & long nights—high oil density gives bold projection without re-spraying.",
+    title: "Very Long Lasting",
+    subtitle: "25%–30% Oil Concentration",
     image: "/editorial/long-lasting-splash.jpg",
     href: "/products/boskin-venom",
-    tag: "Venom & Royal",
+    tag: "Venom",
   },
   {
-    title: "Smoked Oud & Damask Rose",
-    subtitle: "Aged Agarwood + Molten Amber",
-    description:
-      "Rich resinous agarwood heart wrapped in velvet crimson rose petals and Kashmiri saffron threads.",
+    title: "Smoked Oud & Rose",
+    subtitle: "Assam Agarwood & Amber",
     image: "/editorial/oud-smoke-rose.jpg",
     href: "/products/boskin-royal",
-    tag: "Boskin Royal",
+    tag: "Royal",
   },
   {
-    title: "Small-Batch Maceration",
-    subtitle: "Hand-Blended in Brass Vessels",
-    description:
-      "Each batch is rested for 6 weeks and batch-coded so you can verify authenticity online.",
+    title: "Hand-Blended Batches",
+    subtitle: "6-Week Maceration",
     image: "/editorial/brass-tray-pipette.jpg",
     href: "/products/boskin-sniper",
-    tag: "Boskin Sniper",
+    tag: "Sniper",
   },
   {
-    title: "Rare Botanical Reserve",
-    subtitle: "Pink Pepper, Cedar & Saffron",
-    description:
-      "Crafted with cold-pressed bergamot, crushed pink pepper, white cedar curls, and pure amber.",
+    title: "Rare Botanicals",
+    subtitle: "Saffron, Pepper & Cedar",
     image: "/editorial/ingredients-flatlay.jpg",
     href: "/products/boskin-phantom",
-    tag: "Boskin Phantom",
+    tag: "Phantom",
   },
 ];
 
 export function EditorialAtelierSection() {
   return (
-    <section className="border-t border-[#2a241d] bg-[#0e0c0a] py-8 sm:py-11">
+    <section className="border-t border-[#2a241d] bg-[#0e0c0a] py-8 sm:py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex flex-col justify-between gap-2 border-b border-[#2a241d] pb-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
-              Inside The Boskin Atelier
-            </p>
-            <h2 className="mt-1 text-2xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-3xl">
-              Pure Oils. Zero Compromises.
-            </h2>
-          </div>
-          <p className="text-xs text-[#a69984]">
-            Tap any ingredient story to explore the matching signature scent.
+        <div className="border-b border-[#2a241d] pb-3.5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
+            Ingredients
           </p>
+          <h2 className="mt-1 text-2xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-3xl">
+            Crafted to Last
+          </h2>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {ATELIER_CARDS.map((card, idx) => (
             <motion.div
               key={card.title}
-              initial={{ y: 14 }}
+              initial={{ y: 12 }}
               whileInView={{ y: 0 }}
               viewport={{ once: true, amount: 0.08 }}
               transition={{
                 duration: 0.45,
-                delay: idx * 0.07,
+                delay: idx * 0.06,
                 ease: LUXURY_EASE,
               }}
             >
@@ -92,15 +79,12 @@ export function EditorialAtelierSection() {
                       {card.tag}
                     </span>
                   </div>
-                  <div className="flex flex-1 flex-col p-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#c8a46b]">
-                      {card.subtitle}
-                    </p>
-                    <h3 className="mt-1 text-base font-bold text-[#f5efe6] group-hover:text-[#ead09a]">
+                  <div className="p-3 sm:p-4">
+                    <h3 className="text-sm font-bold text-[#f5efe6] group-hover:text-[#ead09a] sm:text-base">
                       {card.title}
                     </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#a69984]">
-                      {card.description}
+                    <p className="mt-0.5 text-[11px] text-[#a69984]">
+                      {card.subtitle}
                     </p>
                   </div>
                 </Link>

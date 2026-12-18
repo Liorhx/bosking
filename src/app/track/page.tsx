@@ -43,13 +43,13 @@ function TrackContent() {
   const initialEmail = searchParams.get("email") || "";
   const justPlaced = searchParams.get("placed") === "1";
 
-  const [orderNumber, setOrderNumber] = useState(initialOrder || "BSKN-1001");
+  const [orderNumber, setOrderNumber] = useState(initialOrder);
   const [email, setEmail] = useState(initialEmail);
   const [tracked, setTracked] = useState<TrackedOrderView | null>(null);
   const [orderError, setOrderError] = useState("");
   const [loadingOrder, setLoadingOrder] = useState(Boolean(initialOrder));
 
-  const [batchCode, setBatchCode] = useState("BSK-2026-SN01");
+  const [batchCode, setBatchCode] = useState("");
   const [batchResult, setBatchResult] = useState<ProductBatch | null>(null);
   const [batchError, setBatchError] = useState("");
   const [loadingBatch, setLoadingBatch] = useState(false);
@@ -157,13 +157,11 @@ function TrackContent() {
           <PackageSearch className="h-4 w-4" />
           <span>Live Shipment Tracking</span>
         </div>
-        <h1 className="mt-2 font-display text-4xl text-[#f5efe6]">
-          Track Your Boskin Order
+        <h1 className="mt-2 font-display text-3xl font-bold uppercase text-[#f5efe6] sm:text-4xl">
+          Track Your Order
         </h1>
-        <p className="mt-1.5 text-sm text-[#a69984]">
-          Enter your Order Number (try sample{" "}
-          <code className="text-[#ead09a]">BSKN-1001</code>) to see live
-          dispatch status and courier timeline.
+        <p className="mt-1 text-xs text-[#a69984] sm:text-sm">
+          Enter your Order Number and Email to check live delivery status.
         </p>
 
         <form
@@ -372,12 +370,11 @@ function TrackContent() {
           <ShieldCheck className="h-4 w-4" />
           <span>Product Authenticity Tracking</span>
         </div>
-        <h2 className="mt-2 font-display text-3xl text-[#f5efe6]">
-          Verify Your Boskin Bottle Batch Code
+        <h2 className="mt-2 font-display text-2xl font-bold uppercase text-[#f5efe6] sm:text-3xl">
+          Verify Bottle Batch
         </h2>
-        <p className="mt-1.5 text-sm text-[#a69984]">
-          Enter the batch code printed on the bottom of your Boskin box (try{" "}
-          <code className="text-[#ead09a]">BSK-2026-SN01</code>).
+        <p className="mt-1 text-xs text-[#a69984] sm:text-sm">
+          Enter the batch code printed on the bottom of your Boskin box.
         </p>
 
         <form

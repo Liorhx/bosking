@@ -106,14 +106,14 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
                   className="rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] sm:text-[11px]"
                 >
                   <span style={{ color: theme.lightHex }}>
-                    {theme.moodLabel} · Launch ₹699
+                    100ML · ₹699 LAUNCH
                   </span>
                 </LivingShimmerPill>
 
                 <h1 className="mt-3 font-display text-3xl leading-[1.08] font-bold uppercase tracking-tight text-[#f5efe6] sm:text-5xl lg:text-6xl">
-                  {active.name}.
+                  {active.name}
                   <span
-                    className="mt-1 block text-xl font-semibold tracking-normal normal-case sm:text-3xl"
+                    className="mt-1 block text-lg font-medium tracking-normal normal-case sm:text-2xl"
                     style={{ color: theme.lightHex }}
                   >
                     {active.subtitle}

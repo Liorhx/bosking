@@ -1,39 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowRight, KeyRound, Mail, ShieldCheck } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { ArrowRight, KeyRound, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
-  const supabase = createClient();
-  const isLiveSupabase = Boolean(supabase);
+  const searchParams = useSearchParams();
+  const callbackError = searchParams.get("error");
 
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"email" | "otp">("email");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    callbackError ? decodeURIComponent(callbackError) : ""
+  );
 
   async function handleGoogleLogin() {
     setError("");
     setLoading(true);
 
+    const supabase = createClient();
     if (!supabase) {
-      // Local preview fallback before .env.local keys are configured
-      localStorage.setItem(
-        "bosking_demo_user",
-        JSON.stringify({
-          email: "demo@boskin.in",
-          fullName: "Aarav Mehta",
-          provider: "google_preview",
-        })
+      setError(
+        "Supabase keys are not loaded. Check .env and restart the dev server."
       );
-      router.push("/account");
-      router.refresh();
+      setLoading(false);
       return;
     }
 
@@ -56,17 +52,16 @@ export default function LoginPage() {
     setMessage("");
     setLoading(true);
 
-    const normalizedEmail = email.trim().toLowerCase();
-
+    const supabase = createClient();
     if (!supabase) {
-      setStep("otp");
-      setMessage(
-        "Local Preview Mode: Enter 6-digit code 123456 to test login (add Supabase keys in .env.local for real email OTPs)."
+      setError(
+        "Supabase keys are not loaded. Check .env and restart the dev server."
       );
       setLoading(false);
       return;
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
     const { error: otpError } = await supabase.auth.signInWithOtp({
       email: normalizedEmail,
       options: {
@@ -82,9 +77,7 @@ export default function LoginPage() {
     }
 
     setStep("otp");
-    setMessage(
-      `A 6-digit verification code has been sent to ${normalizedEmail}.`
-    );
+    setMessage(`6-digit code sent to ${normalizedEmail}.`);
   }
 
   async function handleVerifyOtp(e: React.FormEvent) {
@@ -92,31 +85,21 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
-    const normalizedEmail = email.trim().toLowerCase();
-    const cleanToken = otp.replace(/\D/g, "").slice(0, 6);
-
-    if (cleanToken.length !== 6) {
-      setError("Please enter the full 6-digit OTP code.");
+    const supabase = createClient();
+    if (!supabase) {
+      setError(
+        "Supabase keys are not loaded. Check .env and restart the dev server."
+      );
       setLoading(false);
       return;
     }
 
-    if (!supabase) {
-      if (cleanToken !== "123456") {
-        setError("In Local Preview Mode, use test code 123456.");
-        setLoading(false);
-        return;
-      }
-      localStorage.setItem(
-        "bosking_demo_user",
-        JSON.stringify({
-          email: normalizedEmail,
-          fullName: normalizedEmail.split("@")[0],
-          provider: "email_otp_preview",
-        })
-      );
-      router.push("/account");
-      router.refresh();
+    const normalizedEmail = email.trim().toLowerCase();
+    const cleanToken = otp.replace(/\D/g, "").slice(0, 6);
+
+    if (cleanToken.length !== 6) {
+      setError("Enter the 6-digit code.");
+      setLoading(false);
       return;
     }
 
@@ -141,25 +124,13 @@ export default function LoginPage() {
     <div className="mx-auto flex max-w-md flex-col px-4 py-8 sm:px-6 sm:py-12">
       <div className="rounded-3xl border border-[#2a241d] bg-[#141210] p-5 shadow-2xl sm:p-7">
         <div className="text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#c8a46b]">
-            Boskin Member Access
-          </p>
-          <h1 className="mt-2 font-display text-4xl text-[#f5efe6]">
-            Login or Sign Up
+          <h1 className="font-display text-3xl font-bold uppercase tracking-wide text-[#f5efe6]">
+            Sign In
           </h1>
-          <p className="mt-2 text-xs text-[#a69984]">
-            Passwordless access via Google or 6-Digit Email OTP. No phone
-            number needed until checkout.
+          <p className="mt-1.5 text-xs text-[#a69984]">
+            Continue with Google or enter your email for a 6-digit code.
           </p>
         </div>
-
-        {!isLiveSupabase && (
-          <div className="mt-5 rounded-xl border border-[#c8a46b]/40 bg-[#1b160f] p-3 text-[11px] text-[#e6cfa2]">
-            <strong>Preview Mode Active:</strong> Connect your free Supabase
-            project in <code className="text-white">.env.local</code> for live
-            Google OAuth &amp; real Email OTP delivery.
-          </div>
-        )}
 
         {error && (
           <div className="mt-4 rounded-xl border border-red-500/40 bg-red-950/40 p-3 text-xs text-red-200">
@@ -173,12 +144,11 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Google Login */}
         <button
           type="button"
           onClick={handleGoogleLogin}
           disabled={loading}
-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-[#3a3228] bg-[#0b0a09] px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#f5efe6] transition hover:border-[#c8a46b] disabled:opacity-60"
+          className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-[#3a3228] bg-[#0b0a09] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#f5efe6] transition hover:border-[#c8a46b] disabled:opacity-60"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24">
             <path
@@ -201,9 +171,9 @@ export default function LoginPage() {
           Continue with Google
         </button>
 
-        <div className="my-6 flex items-center gap-3 text-[11px] uppercase tracking-widest text-[#7c705f]">
+        <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-widest text-[#7c705f]">
           <div className="h-px flex-1 bg-[#2a241d]" />
-          <span>Or Email 6-Digit OTP</span>
+          <span>Or Email OTP</span>
           <div className="h-px flex-1 bg-[#2a241d]" />
         </div>
 
@@ -227,9 +197,9 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#c8a46b] py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#0b0a09] transition hover:bg-[#ead09a] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#c8a46b] py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#0b0a09] transition hover:bg-[#ead09a] disabled:opacity-60"
             >
-              {loading ? "Sending Code..." : "Send 6-Digit OTP"}
+              {loading ? "Sending..." : "Send 6-Digit Code"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
@@ -238,7 +208,7 @@ export default function LoginPage() {
             <div>
               <label className="mb-1.5 flex items-center gap-1.5 text-xs text-[#cbb896]">
                 <KeyRound className="h-3.5 w-3.5 text-[#c8a46b]" />
-                Enter 6-Digit Code sent to {email}
+                Code sent to {email}
               </label>
               <input
                 type="text"
@@ -255,7 +225,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-full bg-[#c8a46b] py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#0b0a09] transition hover:bg-[#ead09a] disabled:opacity-60"
+              className="w-full rounded-full bg-[#c8a46b] py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#0b0a09] transition hover:bg-[#ead09a] disabled:opacity-60"
             >
               {loading ? "Verifying..." : "Verify & Sign In"}
             </button>
@@ -270,23 +240,32 @@ export default function LoginPage() {
               }}
               className="w-full text-center text-xs text-[#a69984] hover:text-[#ead09a]"
             >
-              Use a different email address
+              Change email
             </button>
           </form>
         )}
-
-        <div className="mt-6 flex items-center justify-center gap-2 border-t border-[#2a241d] pt-4 text-[11px] text-[#7c705f]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#c8a46b]" />
-          <span>100% Passwordless · Phone collected only at checkout</span>
-        </div>
       </div>
 
       <Link
         href="/track"
-        className="mt-6 text-center text-xs text-[#a69984] hover:text-[#ead09a]"
+        className="mt-5 text-center text-xs text-[#a69984] hover:text-[#ead09a]"
       >
-        Just checking an order? Track your shipment without logging in →
+        Track an order without signing in →
       </Link>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-md px-4 py-12 text-center text-xs text-[#a69984]">
+          Loading...
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

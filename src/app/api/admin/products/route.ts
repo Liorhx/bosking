@@ -1,19 +1,17 @@
 import { NextResponse } from "next/server";
 import { getCurrentUserSummary } from "@/lib/auth-server";
 import { addLocalProduct } from "@/lib/demo-store";
-import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/env";
+import { isSupabaseAdminConfigured } from "@/lib/env";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import type { Product } from "@/types";
 
 export async function POST(request: Request) {
-  if (isSupabaseConfigured()) {
-    const user = await getCurrentUserSummary();
-    if (user?.role !== "admin") {
-      return NextResponse.json(
-        { error: "Admin access required." },
-        { status: 403 }
-      );
-    }
+  const user = await getCurrentUserSummary();
+  if (user?.role !== "admin") {
+    return NextResponse.json(
+      { error: "Admin access required." },
+      { status: 403 }
+    );
   }
 
   try {

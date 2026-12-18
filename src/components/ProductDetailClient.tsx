@@ -182,13 +182,13 @@ export function ProductDetailClient({ product }: { product: Product }) {
         <div className="mt-6 space-y-3 rounded-2xl border border-[#2a241d] bg-[#141210] p-4">
           <div className="flex items-center justify-between gap-3">
             <h2
-              className="text-base font-bold uppercase tracking-wide"
+              className="text-sm font-bold uppercase tracking-wider"
               style={{ color: theme.lightHex }}
             >
-              Olfactory Architecture
+              Fragrance Notes
             </h2>
             <span className="text-[10px] uppercase tracking-widest text-[#a69984]">
-              {theme.moodLabel}
+              {product.longevity}
             </span>
           </div>
 
@@ -229,10 +229,10 @@ export function ProductDetailClient({ product }: { product: Product }) {
             />
             <div className="text-xs text-[#cbb896]">
               <p className="font-semibold text-[#f5efe6]">
-                Small-Batch Raw Oil Extraction
+                25%–30% Pure Perfume Oil
               </p>
               <p className="mt-0.5 text-[11px] text-[#a69984]">
-                Macerated 6 weeks with natural oud resins, saffron &amp; botanicals.
+                Long-lasting projection, small-batch blended.
               </p>
             </div>
           </div>

@@ -15,25 +15,7 @@ export function Navbar() {
 
   useEffect(() => {
     const supabase = createClient();
-    if (!supabase) {
-      let active = true;
-      Promise.resolve().then(() => {
-        if (!active) return;
-        try {
-          const localUser = localStorage.getItem("bosking_demo_user");
-          if (localUser) {
-            setUserEmail(
-              (JSON.parse(localUser) as { email?: string }).email || null
-            );
-          }
-        } catch {
-          // ignore
-        }
-      });
-      return () => {
-        active = false;
-      };
-    }
+    if (!supabase) return;
 
     supabase.auth.getUser().then(({ data }) => {
       setUserEmail(data.user?.email ?? null);
@@ -62,7 +44,10 @@ export function Navbar() {
 
         <nav className="hidden items-center gap-7 text-xs font-medium uppercase tracking-[0.16em] text-[#d6cbb8] md:flex">
           <Link href="/#collection" className="transition hover:text-[#ead09a]">
-            Fragrances
+            Perfumes
+          </Link>
+          <Link href="/#trio-collection" className="transition hover:text-[#ead09a]">
+            3-Pack ₹1,499
           </Link>
           <Link
             href="/track"
@@ -76,22 +61,19 @@ export function Navbar() {
             className="flex items-center gap-1.5 transition hover:text-[#ead09a]"
           >
             <ShieldCheck className="h-3.5 w-3.5 text-[#c8a46b]" />
-            Verify Bottle
-          </Link>
-          <Link href="/admin" className="transition hover:text-[#ead09a]">
-            Admin
+            Verify Batch
           </Link>
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href={userEmail ? "/account" : "/login"}
-            aria-label={userEmail ? "My Account" : "Login or Sign Up"}
+            aria-label={userEmail ? "Account" : "Sign In"}
             className="flex items-center gap-1.5 rounded-full border border-[#2a241d] bg-[#141210] px-2.5 py-1.5 text-xs font-medium text-[#ead09a] transition hover:border-[#c8a46b] sm:px-4 sm:py-2"
           >
             <User className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">
-              {userEmail ? "My Account" : "Login / Sign Up"}
+              {userEmail ? "Account" : "Sign In"}
             </span>
           </Link>
 
@@ -135,28 +117,28 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className="py-1 hover:text-[#ead09a]"
               >
-                Fragrances
+                Perfumes
+              </Link>
+              <Link
+                href="/#trio-collection"
+                onClick={() => setMobileOpen(false)}
+                className="py-1 hover:text-[#ead09a]"
+              >
+                Pick Any 3 · ₹1,499
               </Link>
               <Link
                 href="/track"
                 onClick={() => setMobileOpen(false)}
                 className="py-1 hover:text-[#ead09a]"
               >
-                Track Order &amp; Verify Bottle
+                Track Order &amp; Verify Batch
               </Link>
               <Link
                 href={userEmail ? "/account" : "/login"}
                 onClick={() => setMobileOpen(false)}
                 className="py-1 hover:text-[#ead09a]"
               >
-                {userEmail ? "My Account" : "Login / Sign Up (Google & Email OTP)"}
-              </Link>
-              <Link
-                href="/admin"
-                onClick={() => setMobileOpen(false)}
-                className="py-1 hover:text-[#ead09a]"
-              >
-                Admin Dashboard
+                {userEmail ? "My Account" : "Sign In"}
               </Link>
             </div>
           </motion.div>

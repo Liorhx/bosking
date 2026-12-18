@@ -82,14 +82,13 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8a46b]/50 bg-[#c8a46b]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#ead09a]">
                 <Crown className="h-3.5 w-3.5 text-[#c8a46b]" />
-                Collection Purchase · Limited Offer
+                3-Bottle Collection
               </span>
-              <h2 className="mt-2.5 text-2xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-4xl">
-                Pick Any 3 Among 4 Perfumes
+              <h2 className="mt-2 text-2xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-4xl">
+                Pick Any 3 of 4 Perfumes
               </h2>
               <p className="mt-1 text-xs text-[#bfb29d] sm:text-sm">
-                Choose any 3 full-size 100ml bottles (Sniper, Phantom, Venom, or
-                Royal) for one bundle price — with complimentary shipping.
+                3 × 100ml bottles · Free express shipping
               </p>
             </div>
 
