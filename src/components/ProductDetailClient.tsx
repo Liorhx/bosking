@@ -258,10 +258,10 @@ export function ProductDetailClient({ product }: { product: Product }) {
             />
             <div className="text-xs text-[#cbb896]">
               <p className="font-semibold text-[#f5efe6]">
-                25%–30% Pure Perfume Oil
+                Concentrated Perfume Oil
               </p>
               <p className="mt-0.5 text-[11px] text-[#a69984]">
-                Long-lasting projection, small-batch blended.
+                Long-lasting scent made for all-day wear.
               </p>
             </div>
           </div>
@@ -280,7 +280,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 className="h-3.5 w-3.5"
                 style={{ color: theme.accentHex }}
               />
-              Batch Verified
+              100% Authentic
             </span>
           </div>
         </div>

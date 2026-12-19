@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         concentration: body.concentration || "Eau de Parfum",
         description:
           body.description?.trim() ||
-          "Crafted in small batches by Boskin Atelier.",
+          "Small-batch fragrance by Boskin.",
         top_notes: splitNotes(body.topNotes || "Bergamot, Saffron"),
         heart_notes: splitNotes(body.heartNotes || "Rose, Agarwood"),
         base_notes: splitNotes(body.baseNotes || "Amber, Sandalwood"),
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
         concentration: body.concentration || "Eau de Parfum",
         description:
           body.description?.trim() ||
-          "Crafted in small batches by Boskin Atelier.",
+          "Small-batch fragrance by Boskin.",
         top_notes: splitNotes(body.topNotes || "Bergamot, Saffron"),
         heart_notes: splitNotes(body.heartNotes || "Rose, Agarwood"),
         base_notes: splitNotes(body.baseNotes || "Amber, Sandalwood"),

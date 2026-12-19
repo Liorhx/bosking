@@ -1,5 +1,5 @@
 -- ============================================================================
--- BOSKING LUXURY PERFUMES - SUPABASE POSTGRESQL SCHEMA
+-- BOSKIN PERFUMES - SUPABASE POSTGRESQL SCHEMA
 -- Run this entire file in Supabase Dashboard -> SQL Editor -> New Query
 -- ============================================================================
 
@@ -41,7 +41,6 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- Helper function to check admin role
 create or replace function public.is_admin()
 returns boolean
 language sql
@@ -136,16 +135,19 @@ create table if not exists public.order_tracking_events (
   created_at timestamptz not null default now()
 );
 
--- 7. PRODUCT BATCH AUTHENTICITY TRACKING
-create table if not exists public.product_batches (
+-- 7. PAYMENT TRANSACTIONS (stores Razorpay order, payment ID, signature & status)
+create table if not exists public.payment_transactions (
   id uuid primary key default gen_random_uuid(),
-  batch_code text unique not null,
-  product_name text not null,
-  size_ml text not null,
-  manufactured_date date not null,
-  expiry_date date not null,
-  origin text not null default 'India',
-  is_authentic boolean not null default true,
+  order_id uuid not null references public.orders(id) on delete cascade,
+  order_number text not null,
+  gateway text not null default 'razorpay',
+  razorpay_order_id text not null,
+  razorpay_payment_id text unique,
+  razorpay_signature text,
+  amount_paise integer not null,
+  currency text not null default 'INR',
+  status text not null default 'created' check (status in ('created', 'paid', 'failed')),
+  verified_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -159,7 +161,7 @@ alter table public.product_variants enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.order_tracking_events enable row level security;
-alter table public.product_batches enable row level security;
+alter table public.payment_transactions enable row level security;
 
 -- Profiles
 drop policy if exists "Users read own profile" on public.profiles;
@@ -188,10 +190,14 @@ drop policy if exists "Admin manage variants" on public.product_variants;
 create policy "Admin manage variants" on public.product_variants
   for all using (public.is_admin());
 
--- Orders (users see own orders, admins see all; server service role creates orders)
+-- Orders (users see own orders by user_id or matching email, admins see all)
 drop policy if exists "Users read own orders" on public.orders;
 create policy "Users read own orders" on public.orders
-  for select using (auth.uid() = user_id or public.is_admin());
+  for select using (
+    auth.uid() = user_id
+    or lower(customer_email) = lower(coalesce(auth.jwt()->>'email', ''))
+    or public.is_admin()
+  );
 
 drop policy if exists "Admin manage orders" on public.orders;
 create policy "Admin manage orders" on public.orders
@@ -202,7 +208,12 @@ create policy "Users read own order items" on public.order_items
   for select using (
     exists (
       select 1 from public.orders o
-      where o.id = order_id and (o.user_id = auth.uid() or public.is_admin())
+      where o.id = order_id
+        and (
+          o.user_id = auth.uid()
+          or lower(o.customer_email) = lower(coalesce(auth.jwt()->>'email', ''))
+          or public.is_admin()
+        )
     )
   );
 
@@ -215,7 +226,12 @@ create policy "Users read own tracking events" on public.order_tracking_events
   for select using (
     exists (
       select 1 from public.orders o
-      where o.id = order_id and (o.user_id = auth.uid() or public.is_admin())
+      where o.id = order_id
+        and (
+          o.user_id = auth.uid()
+          or lower(o.customer_email) = lower(coalesce(auth.jwt()->>'email', ''))
+          or public.is_admin()
+        )
     )
   );
 
@@ -223,17 +239,26 @@ drop policy if exists "Admin manage tracking events" on public.order_tracking_ev
 create policy "Admin manage tracking events" on public.order_tracking_events
   for all using (public.is_admin());
 
--- Product batches (public read for authenticity verification)
-drop policy if exists "Public read batches" on public.product_batches;
-create policy "Public read batches" on public.product_batches
-  for select using (true);
+drop policy if exists "Users read own transactions" on public.payment_transactions;
+create policy "Users read own transactions" on public.payment_transactions
+  for select using (
+    exists (
+      select 1 from public.orders o
+      where o.id = order_id
+        and (
+          o.user_id = auth.uid()
+          or lower(o.customer_email) = lower(coalesce(auth.jwt()->>'email', ''))
+          or public.is_admin()
+        )
+    )
+  );
 
-drop policy if exists "Admin manage batches" on public.product_batches;
-create policy "Admin manage batches" on public.product_batches
+drop policy if exists "Admin manage transactions" on public.payment_transactions;
+create policy "Admin manage transactions" on public.payment_transactions
   for all using (public.is_admin());
 
 -- ============================================================================
--- SEED DATA FOR BOSKING PERFUMES
+-- SEED DATA FOR BOSKIN PERFUMES
 -- ============================================================================
 
 insert into public.products (slug, name, subtitle, category, concentration, description, top_notes, heart_notes, base_notes, longevity, occasion, image_url, is_featured)
@@ -243,8 +268,8 @@ values
     'Boskin Sniper',
     'Smoked Oud & Spice',
     'Smoked Oud & Spice',
-    'Eau de Parfum (25% Oil)',
-    'Precision-crafted for bold presence. Opening with crisp black cardamom and bergamot before locking onto smoked cedarwood, vetiver, and dark leather-amber.',
+    'Extrait de Parfum (32% Oil)',
+    'Bold black cardamom and bergamot layered over smoked cedarwood, vetiver, and warm amber.',
     array['Black Cardamom', 'Calabrian Bergamot', 'Pink Pepper'],
     array['Smoked Cedar', 'Clary Sage', 'Lavender'],
     array['Dark Vetiver', 'Leather Amber', 'Oud Wood'],
@@ -258,7 +283,7 @@ values
     'Boskin Phantom',
     'Fresh Bergamot & Iris',
     'Nocturnal Fresh',
-    'Eau de Parfum (24% Oil)',
+    'Extrait de Parfum (30% Oil)',
     'Cool, mysterious, and magnetic. Chilled juniper and crisp bergamot melt into powdery silver iris, salted driftwood, and clean white musk.',
     array['Iced Bergamot', 'Juniper Berry', 'Mint Leaf'],
     array['Silver Iris', 'Violet Leaf', 'Blue Lavender'],
@@ -273,7 +298,7 @@ values
     'Boskin Venom',
     'Saffron & Dark Leather',
     'Dark Spice & Leather',
-    'Extrait de Parfum (28% Oil)',
+    'Extrait de Parfum (36% Oil)',
     'Intoxicating and unapologetic. Fiery Kashmiri saffron and green cardamom strike through dark orchid, smoked patchouli, and resinous leather.',
     array['Green Cardamom', 'Saffron Thread', 'Black Plum'],
     array['Black Orchid', 'Nutmeg', 'Cypriol'],
@@ -288,8 +313,8 @@ values
     'Boskin Royal',
     'Damask Rose & Oud',
     'Royal Rose & Oud',
-    'Extrait de Parfum (30% Oil)',
-    'Our highest concentration crown jewel. Velvet Damask rose petals steeped in aged Assam agarwood, molten golden amber, and royal sandalwood.',
+    'Extrait de Parfum (40% Oil)',
+    'Rich Damask rose blended with aged agarwood, warm amber, and smooth sandalwood.',
     array['Kashmiri Saffron', 'Pink Pepper', 'Mandarin'],
     array['Damask Rose', 'Aged Agarwood', 'Frankincense'],
     array['Molten Amber', 'Mysore Sandalwood', 'Royal Musk'],
@@ -304,27 +329,31 @@ values
     'Pick Any 3 Perfumes Among 4 · 3 × 50ml',
     'Collection Bundle',
     '3 Full 50ml Bottles',
-    'Curate your own signature wardrobe. Choose any 3 full-size 50ml bottles from Sniper, Phantom, Venom, and Royal at one limited-time bundle price with free shipping.',
+    'Pick any 3 bottles (50ml each) from Sniper, Phantom, Venom, and Royal at one bundle price with free shipping.',
     array['Any 3 of 4 Scents', 'Sniper · Phantom'],
-    array['Venom · Royal', '25%–30% Pure Oil'],
+    array['Venom · Royal', '30%–40% Pure Oil'],
     array['Free Express Shipping', 'Luxury Gift Box'],
     '10–16 Hours Each',
-    'Full Wardrobe & Luxury Gifting',
+    'Everyday & Gifting',
     '/editorial/ingredients-flatlay.jpg',
     true
   )
-on conflict (slug) do nothing;
+on conflict (slug) do update
+  set name = excluded.name,
+      subtitle = excluded.subtitle,
+      concentration = excluded.concentration,
+      description = excluded.description;
 
 -- Variants for seeded products
 insert into public.product_variants (product_id, size_ml, sku, price_inr, compare_at_inr, stock)
 select p.id, v.size_ml, v.sku, v.price_inr, v.compare_at_inr, v.stock
 from public.products p
 join (values
-  ('boskin-sniper', '50ml', 'BSK-SN-100', 799, 1999, 65),
-  ('boskin-phantom', '50ml', 'BSK-PH-100', 799, 1999, 52),
-  ('boskin-venom', '50ml', 'BSK-VN-100', 799, 1999, 44),
-  ('boskin-royal', '50ml', 'BSK-RY-100', 799, 1999, 36),
-  ('boskin-trio-collection', '3 × 50ml', 'BSK-TRIO-300', 1899, 5997, 100)
+  ('boskin-sniper', '50ml', 'BSK-SN-50', 799, 1999, 65),
+  ('boskin-phantom', '50ml', 'BSK-PH-50', 799, 1999, 52),
+  ('boskin-venom', '50ml', 'BSK-VN-50', 799, 1999, 44),
+  ('boskin-royal', '50ml', 'BSK-RY-50', 799, 1999, 36),
+  ('boskin-trio-collection', '3 × 50ml', 'BSK-TRIO-150', 1899, 5997, 100)
 ) as v(slug, size_ml, sku, price_inr, compare_at_inr, stock)
   on p.slug = v.slug
 on conflict (sku) do update
@@ -332,11 +361,5 @@ on conflict (sku) do update
       price_inr = excluded.price_inr,
       compare_at_inr = excluded.compare_at_inr;
 
--- Sample authenticity batch codes
-insert into public.product_batches (batch_code, product_name, size_ml, manufactured_date, expiry_date, origin, is_authentic)
-values
-  ('BSK-2026-SN01', 'Boskin Sniper (Pour Homme)', '50ml', '2026-12-01', '2029-11-30', 'Mumbai, India', true),
-  ('BSK-2026-PH02', 'Boskin Phantom', '50ml', '2026-12-05', '2029-12-04', 'Mumbai, India', true),
-  ('BSK-2026-VN03', 'Boskin Venom', '50ml', '2026-12-08', '2029-12-07', 'Mumbai, India', true),
-  ('BSK-2026-RY04', 'Boskin Royal', '50ml', '2026-12-10', '2029-12-09', 'Mumbai, India', true)
-on conflict (batch_code) do nothing;
+-- Force PostgREST API schema cache reload
+notify pgrst, 'reload schema';

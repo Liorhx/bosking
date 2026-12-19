@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCatalogProducts, getUserOrders } from "@/lib/catalog";
-import { FREE_SHIPPING_THRESHOLD_INR, STANDARD_SHIPPING_FEE_INR } from "@/lib/constants";
+import {
+  FREE_SHIPPING_THRESHOLD_INR,
+  STANDARD_SHIPPING_FEE_INR,
+} from "@/lib/constants";
 import { createLocalOrder } from "@/lib/demo-store";
 import {
   isRazorpayConfigured,
@@ -24,6 +27,13 @@ interface CheckoutPayload {
   shippingAddress: ShippingAddress;
   paymentMethod: PaymentMethod;
   items: CheckoutItemInput[];
+}
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function toNullableUuid(value: string): string | null {
+  return UUID_REGEX.test(value) ? value : null;
 }
 
 function generateOrderNumber(): string {
@@ -76,9 +86,42 @@ export async function POST(request: Request) {
     const phoneDigits = body.customerPhone.replace(/\D/g, "");
     if (phoneDigits.length < 10) {
       return NextResponse.json(
-        { error: "Please enter a valid 10-digit mobile number for courier delivery." },
+        { error: "Please enter a valid 10-digit mobile number." },
         { status: 400 }
       );
+    }
+
+    if (!isRazorpayConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Razorpay keys are not configured. Add NEXT_PUBLIC_RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment variables.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Verify Supabase tables exist BEFORE calling Razorpay
+    const admin = isSupabaseAdminConfigured() ? createAdminSupabase() : null;
+    if (admin) {
+      const { error: schemaError } = await admin
+        .from("orders")
+        .select("id")
+        .limit(1);
+
+      if (schemaError) {
+        return NextResponse.json(
+          {
+            error:
+              schemaError.message.includes("schema cache") ||
+              schemaError.code === "PGRST205" ||
+              schemaError.code === "42P01"
+                ? "Database tables are not set up yet. Run supabase/schema.sql in Supabase Dashboard → SQL Editor and retry."
+                : schemaError.message,
+          },
+          { status: 503 }
+        );
+      }
     }
 
     // Recompute authoritative prices from server catalog
@@ -121,64 +164,51 @@ export async function POST(request: Request) {
     let userId: string | null = null;
     if (isSupabaseConfigured()) {
       const supabase = await createServerSupabase();
-      const { data } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
+      const { data } = (await supabase?.auth.getUser()) ?? {
+        data: { user: null },
+      };
       userId = data.user?.id ?? null;
     }
 
-    if (!isRazorpayConfigured()) {
-      return NextResponse.json(
-        {
-          error:
-            "Razorpay is not configured yet. Add NEXT_PUBLIC_RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment variables.",
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET!;
+    const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+
+    const rzRes = await fetch("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${auth}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        amount: total * 100,
+        currency: "INR",
+        receipt: orderNumber,
+        notes: {
+          order_number: orderNumber,
+          customer_email: body.customerEmail.trim(),
+          customer_phone: body.customerPhone.trim(),
         },
-        { status: 400 }
+      }),
+    });
+
+    if (!rzRes.ok) {
+      const errText = await rzRes.text();
+      return NextResponse.json(
+        { error: `Razorpay order creation failed: ${errText}` },
+        { status: 502 }
       );
     }
 
-    let gatewayOrderId: string | null = null;
-    let razorpayKeyId: string | null = null;
-
-    {
-      const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!;
-      const keySecret = process.env.RAZORPAY_KEY_SECRET!;
-      const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
-
-      const rzRes = await fetch("https://api.razorpay.com/v1/orders", {
-        method: "POST",
-        headers: {
-          Authorization: `Basic ${auth}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          amount: total * 100,
-          currency: "INR",
-          receipt: orderNumber,
-          notes: {
-            customer_email: body.customerEmail.trim(),
-            customer_phone: body.customerPhone.trim(),
-          },
-        }),
-      });
-
-      if (!rzRes.ok) {
-        const errText = await rzRes.text();
-        return NextResponse.json(
-          { error: `Razorpay order creation failed: ${errText}` },
-          { status: 502 }
-        );
-      }
-
-      const rzData = (await rzRes.json()) as { id: string };
-      gatewayOrderId = rzData.id;
-      razorpayKeyId = keyId;
-    }
+    const rzData = (await rzRes.json()) as { id: string };
+    const gatewayOrderId = rzData.id;
+    const razorpayKeyId = keyId;
 
     const paymentMethod: PaymentMethod = "razorpay";
     const paymentStatus = "pending";
 
-    // Persist in Supabase if configured with Service Role, otherwise local store
-    if (isSupabaseAdminConfigured()) {
-      const admin = createAdminSupabase()!;
+    // Persist in Supabase if configured with Service Role
+    if (admin) {
       const { data: insertedOrder, error: orderError } = await admin
         .from("orders")
         .insert({
@@ -207,11 +237,11 @@ export async function POST(request: Request) {
         );
       }
 
-      await admin.from("order_items").insert(
+      const { error: itemsError } = await admin.from("order_items").insert(
         resolvedItems.map((item) => ({
           order_id: insertedOrder.id,
-          product_id: item.product_id.startsWith("prod-") ? null : item.product_id,
-          variant_id: item.variant_id.startsWith("var-") ? null : item.variant_id,
+          product_id: toNullableUuid(item.product_id),
+          variant_id: toNullableUuid(item.variant_id),
           product_name: item.product_name,
           size_ml: item.size_ml,
           quantity: item.quantity,
@@ -219,12 +249,41 @@ export async function POST(request: Request) {
         }))
       );
 
-      await admin.from("order_tracking_events").insert({
+      if (itemsError) {
+        await admin.from("orders").delete().eq("id", insertedOrder.id);
+        return NextResponse.json(
+          { error: `Failed to save order items: ${itemsError.message}` },
+          { status: 500 }
+        );
+      }
+
+      const { error: eventError } = await admin
+        .from("order_tracking_events")
+        .insert({
+          order_id: insertedOrder.id,
+          status: "placed",
+          title: "Order Created",
+          description: `Order ${orderNumber} created. Awaiting payment.`,
+          location: "Boskin Store",
+        });
+
+      if (eventError) {
+        await admin.from("orders").delete().eq("id", insertedOrder.id);
+        return NextResponse.json(
+          { error: `Failed to record tracking event: ${eventError.message}` },
+          { status: 500 }
+        );
+      }
+
+      // Record initial payment transaction (non-blocking if table not yet added on older schemas)
+      await admin.from("payment_transactions").insert({
         order_id: insertedOrder.id,
-        status: "placed",
-        title: "Order Placed",
-        description: `Order ${orderNumber} created. Awaiting Razorpay confirmation.`,
-        location: "Boskin Storefront",
+        order_number: orderNumber,
+        gateway: "razorpay",
+        razorpay_order_id: gatewayOrderId,
+        amount_paise: total * 100,
+        currency: "INR",
+        status: "created",
       });
 
       return NextResponse.json({
@@ -239,7 +298,7 @@ export async function POST(request: Request) {
       });
     }
 
-    // Local preview store fallback
+    // Local store fallback when service role is not configured
     const localOrder: Order = {
       id: `ord-${Date.now()}`,
       order_number: orderNumber,
@@ -262,9 +321,9 @@ export async function POST(request: Request) {
         {
           id: `evt-${Date.now()}`,
           status: "placed",
-          title: "Order Placed",
-          description: `Order ${orderNumber} created (RAZORPAY).`,
-          location: "Boskin Storefront",
+          title: "Order Created",
+          description: `Order ${orderNumber} created. Awaiting payment.`,
+          location: "Boskin Store",
           created_at: new Date().toISOString(),
         },
       ],

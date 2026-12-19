@@ -125,7 +125,7 @@ export function AdminClient({
         subtitle: prodSubtitle,
         category: prodCategory,
         concentration: "Eau de Parfum",
-        description: `Small-batch ${prodName} crafted by Bosking Atelier.`,
+        description: `Small-batch ${prodName} by Boskin.`,
         topNotes: prodTopNotes,
         heartNotes: prodHeartNotes,
         baseNotes: prodBaseNotes,
@@ -355,7 +355,7 @@ export function AdminClient({
                 <input
                   value={eventNote}
                   onChange={(e) => setEventNote(e.target.value)}
-                  placeholder="e.g. Dispatched from Mumbai Atelier via surface hub."
+                  placeholder="e.g. Dispatched from Mumbai warehouse."
                   className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
                 />
               </div>

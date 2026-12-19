@@ -8,7 +8,7 @@ import { LUXURY_EASE, Tilt3DCard } from "@/components/motion/MotionPrimitives";
 const ATELIER_CARDS = [
   {
     title: "Very Long Lasting",
-    subtitle: "25%–30% Oil Concentration",
+    subtitle: "30%–40% Oil Concentration",
     image: "/editorial/long-lasting-splash.jpg",
     href: "/products/boskin-venom",
     tag: "Venom",
@@ -21,14 +21,14 @@ const ATELIER_CARDS = [
     tag: "Royal",
   },
   {
-    title: "Hand-Blended Batches",
-    subtitle: "6-Week Maceration",
+    title: "Small-Batch Blend",
+    subtitle: "Aged for Rich Aroma",
     image: "/editorial/brass-tray-pipette.jpg",
     href: "/products/boskin-sniper",
     tag: "Sniper",
   },
   {
-    title: "Rare Botanicals",
+    title: "Natural Ingredients",
     subtitle: "Saffron, Pepper & Cedar",
     image: "/editorial/ingredients-flatlay.jpg",
     href: "/products/boskin-phantom",

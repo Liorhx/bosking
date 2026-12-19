@@ -8,7 +8,6 @@ import {
   ExternalLink,
   MapPin,
   PackageSearch,
-  ShieldCheck,
   Truck,
 } from "lucide-react";
 import { LUXURY_EASE } from "@/components/motion/MotionPrimitives";
@@ -20,7 +19,6 @@ import {
 import type {
   OrderItem,
   OrderTrackingEvent,
-  ProductBatch,
   TrackingStatus,
 } from "@/types";
 
@@ -56,11 +54,6 @@ function TrackContent() {
   const [tracked, setTracked] = useState<TrackedOrderView | null>(null);
   const [orderError, setOrderError] = useState("");
   const [loadingOrder, setLoadingOrder] = useState(Boolean(initialOrder));
-
-  const [batchCode, setBatchCode] = useState("");
-  const [batchResult, setBatchResult] = useState<ProductBatch | null>(null);
-  const [batchError, setBatchError] = useState("");
-  const [loadingBatch, setLoadingBatch] = useState(false);
 
   const performLookup = useCallback(async (num: string, em?: string) => {
     setOrderError("");
@@ -146,30 +139,6 @@ function TrackContent() {
     } else {
       await performLookup(orderNumber, email);
     }
-  }
-
-  async function handleBatchSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setBatchError("");
-    setBatchResult(null);
-    setLoadingBatch(true);
-    try {
-      const res = await fetch(
-        `/api/batches/verify?code=${encodeURIComponent(batchCode.trim())}`
-      );
-      const data = (await res.json()) as {
-        batch?: ProductBatch;
-        error?: string;
-      };
-      if (!res.ok || !data.batch) {
-        setBatchError(data.error || "Batch code not found.");
-      } else {
-        setBatchResult(data.batch);
-      }
-    } catch {
-      setBatchError("Verification failed. Please try again.");
-    }
-    setLoadingBatch(false);
   }
 
   const currentStepIdx = tracked
@@ -467,72 +436,6 @@ function TrackContent() {
                   ))}
                 </ul>
               </div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Bottle Batch Authenticity Verification */}
-      <section
-        id="authenticity"
-        className="mt-6 rounded-2xl border border-[#2a241d] bg-[#141210] p-4 sm:mt-8 sm:rounded-3xl sm:p-6"
-      >
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#c8a46b]">
-          <ShieldCheck className="h-4 w-4" />
-          <span>Authenticity</span>
-        </div>
-        <h2 className="mt-2 font-display text-2xl font-bold uppercase text-[#f5efe6] sm:text-3xl">
-          Verify Bottle Batch
-        </h2>
-        <p className="mt-1 text-xs text-[#a69984] sm:text-sm">
-          Enter the batch code printed on the bottom of your Boskin box.
-        </p>
-
-        <form
-          onSubmit={handleBatchSubmit}
-          className="mt-4 flex flex-col gap-3 sm:flex-row"
-        >
-          <input
-            required
-            value={batchCode}
-            onChange={(e) => setBatchCode(e.target.value)}
-            placeholder="Batch Code (e.g. BSK-2026-SN01)"
-            className="flex-1 rounded-xl border border-[#2a241d] bg-[#0b0a09] px-4 py-3 font-mono text-sm uppercase text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={loadingBatch}
-            className="rounded-xl border border-[#c8a46b] bg-[#c8a46b]/15 px-6 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#ead09a] transition hover:bg-[#c8a46b] hover:text-[#0b0a09]"
-          >
-            {loadingBatch ? "Checking..." : "Verify"}
-          </button>
-        </form>
-
-        {batchError && (
-          <div className="mt-4 rounded-xl border border-red-500/40 bg-red-950/40 p-3.5 text-xs text-red-200">
-            {batchError}
-          </div>
-        )}
-
-        {batchResult && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-500/40 bg-emerald-950/25 p-5">
-            <div>
-              <p className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
-                <CheckCircle2 className="h-4 w-4" />
-                Verified Authentic Bottle
-              </p>
-              <p className="mt-1 text-base font-medium text-[#f5efe6]">
-                {batchResult.product_name} ({batchResult.size_ml})
-              </p>
-              <p className="mt-1 text-xs text-[#a69984]">
-                Batch:{" "}
-                <span className="font-mono">{batchResult.batch_code}</span> ·
-                Origin: {batchResult.origin}
-              </p>
-            </div>
-            <div className="text-xs text-[#cbb896]">
-              <p>Manufactured: {batchResult.manufactured_date}</p>
-              <p>Best Before: {batchResult.expiry_date}</p>
             </div>
           </div>
         )}

@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Menu,
+  Package,
   PackageSearch,
-  ShieldCheck,
+  Phone,
   ShoppingBag,
   User,
   X,
@@ -84,7 +85,7 @@ export function Navbar() {
           BOSKIN
         </Link>
 
-        <nav className="hidden items-center gap-7 text-xs font-medium uppercase tracking-[0.16em] text-[#d6cbb8] md:flex">
+        <nav className="hidden items-center gap-6 text-xs font-medium uppercase tracking-[0.15em] text-[#d6cbb8] md:flex">
           <Link href="/#collection" className="transition hover:text-[#ead09a]">
             Perfumes
           </Link>
@@ -95,6 +96,13 @@ export function Navbar() {
             3-Pack ₹1,899
           </Link>
           <Link
+            href="/bulk-order"
+            className="flex items-center gap-1.5 transition hover:text-[#ead09a]"
+          >
+            <Package className="h-3.5 w-3.5 text-[#c8a46b]" />
+            Bulk Order
+          </Link>
+          <Link
             href="/track"
             className="flex items-center gap-1.5 transition hover:text-[#ead09a]"
           >
@@ -102,11 +110,11 @@ export function Navbar() {
             Track Order
           </Link>
           <Link
-            href="/track#authenticity"
+            href="/contact"
             className="flex items-center gap-1.5 transition hover:text-[#ead09a]"
           >
-            <ShieldCheck className="h-3.5 w-3.5 text-[#c8a46b]" />
-            Verify Batch
+            <Phone className="h-3.5 w-3.5 text-[#c8a46b]" />
+            Contact
           </Link>
         </nav>
 
@@ -194,11 +202,25 @@ export function Navbar() {
                 Pick Any 3 · ₹1,899
               </Link>
               <Link
+                href="/bulk-order"
+                onClick={() => setMobileOpen(false)}
+                className="py-1 hover:text-[#ead09a]"
+              >
+                Bulk Order
+              </Link>
+              <Link
                 href="/track"
                 onClick={() => setMobileOpen(false)}
                 className="py-1 hover:text-[#ead09a]"
               >
-                Track Order &amp; Verify Batch
+                Track Order
+              </Link>
+              <Link
+                href="/contact"
+                onClick={() => setMobileOpen(false)}
+                className="py-1 hover:text-[#ead09a]"
+              >
+                Contact Us
               </Link>
               <Link
                 href={navUser ? "/account" : "/login"}

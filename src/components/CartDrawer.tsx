@@ -85,8 +85,7 @@ export function CartDrawer() {
                     Your bag is empty
                   </p>
                   <p className="mt-1 max-w-xs text-sm text-[#a69984]">
-                    Explore Sniper, Phantom, Venom, or Royal to build your
-                    signature wardrobe.
+                    Add a Boskin perfume to get started.
                   </p>
                   <Link
                     href="/#collection"

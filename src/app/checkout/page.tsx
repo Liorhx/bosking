@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
-  CreditCard,
   Lock,
   Phone,
   ShoppingBag,
@@ -219,7 +218,7 @@ export default function CheckoutPage() {
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-5 border-b border-[#2a241d] pb-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
-          Razorpay Express Checkout
+          Secure Checkout
         </p>
         <h1 className="mt-1 font-display text-3xl font-bold uppercase text-[#f5efe6] sm:text-4xl">
           Shipping &amp; Payment
@@ -288,7 +287,7 @@ export default function CheckoutPage() {
               1. Contact &amp; Delivery Phone
             </h2>
             <p className="mt-1 text-xs text-[#a69984]">
-              Used for courier delivery updates and Razorpay OTP verification.
+              For order confirmation and courier delivery updates.
             </p>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -407,37 +406,15 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          <div className="border-t border-[#2a241d] pt-6">
-            <h2 className="font-display text-2xl text-[#ead09a]">
-              3. Payment
-            </h2>
-            <div className="mt-3 flex items-start gap-3 rounded-xl border border-[#c8a46b] bg-[#c8a46b]/10 p-4">
-              <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#c8a46b]" />
-              <div className="flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[#f5efe6]">
-                    Razorpay Secure Checkout
-                  </span>
-                  <span className="rounded-full bg-[#1f1a14] px-2.5 py-0.5 text-[10px] text-[#ead09a]">
-                    UPI · Cards · Netbanking
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-[#a69984]">
-                  Pay securely with UPI, Credit/Debit Card, or Netbanking.
-                </p>
-              </div>
-            </div>
-          </div>
-
           <button
             type="submit"
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#c8a46b] py-3.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#0b0a09] transition hover:bg-[#ead09a] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#c8a46b] py-3.5 text-xs font-bold uppercase tracking-[0.22em] text-[#0b0a09] shadow-lg transition hover:bg-[#ead09a] disabled:opacity-60"
           >
             <Lock className="h-4 w-4" />
             {submitting
-              ? "Opening Razorpay..."
-              : `Pay ${formatINR(totalInr)} with Razorpay`}
+              ? "Opening Payment..."
+              : `Pay Now · ${formatINR(totalInr)}`}
           </button>
         </form>
 
@@ -492,8 +469,7 @@ export default function CheckoutPage() {
           <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#2a241d] bg-[#0b0a09] p-3.5 text-xs text-[#a69984]">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#c8a46b]" />
             <span>
-              Instant tracking ID generated after order placement. Track live at
-              any time on our Track Order page.
+              Track your order anytime with your Order ID or phone number.
             </span>
           </div>
         </aside>

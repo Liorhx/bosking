@@ -4,11 +4,10 @@ import {
   getLocalOrdersByContact,
   getLocalProductBySlug,
   getLocalProducts,
-  verifyLocalBatch,
 } from "@/lib/demo-store";
 import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/env";
 import { createAdminSupabase, createServerSupabase } from "@/lib/supabase/server";
-import type { Order, Product, ProductBatch } from "@/types";
+import type { Order, Product } from "@/types";
 
 export async function getCatalogProducts(): Promise<Product[]> {
   if (!isSupabaseConfigured()) {
@@ -64,12 +63,20 @@ export async function getUserOrders(
   const supabase = await createServerSupabase();
   if (!supabase || !userId) return [];
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("orders")
     .select("*, items:order_items(*), events:order_tracking_events(*)")
-    .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
+  if (email?.trim()) {
+    query = query.or(
+      `user_id.eq.${userId},customer_email.ilike.${email.trim()}`
+    );
+  } else {
+    query = query.eq("user_id", userId);
+  }
+
+  const { data, error } = await query;
   if (error || !data) return [];
   return data as Order[];
 }
@@ -132,27 +139,4 @@ export async function lookupOrdersByContact(
   if (error || !data) return [];
 
   return data as Order[];
-}
-
-export async function verifyProductBatch(
-  batchCode: string
-): Promise<ProductBatch | null> {
-  if (!isSupabaseConfigured()) {
-    return verifyLocalBatch(batchCode);
-  }
-
-  const supabase = await createServerSupabase();
-  if (!supabase) return verifyLocalBatch(batchCode);
-
-  const { data, error } = await supabase
-    .from("product_batches")
-    .select("*")
-    .ilike("batch_code", batchCode.trim())
-    .maybeSingle();
-
-  if (error || !data) {
-    return verifyLocalBatch(batchCode);
-  }
-
-  return data as ProductBatch;
 }

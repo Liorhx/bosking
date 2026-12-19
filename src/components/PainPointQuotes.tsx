@@ -4,7 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 
 const HIGHLIGHTS = [
   {
-    title: "25%–30% Pure Oil",
+    title: "30%–40% Pure Oil",
     sub: "Lasts 10–16 hours on skin",
   },
   {
@@ -12,8 +12,8 @@ const HIGHLIGHTS = [
     sub: "Free shipping on all 3-packs",
   },
   {
-    title: "Batch Verified",
-    sub: "Live order & bottle tracking",
+    title: "Bulk & Gifting",
+    sub: "Custom orders & live tracking",
   },
 ];
 

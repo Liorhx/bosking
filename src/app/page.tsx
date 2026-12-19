@@ -51,23 +51,32 @@ export default async function HomePage({
       {/* Compact D2C FAQs */}
       <StoreFaqSection />
 
-      {/* Compact Track Order & Authenticity Banner */}
+      {/* Compact Track Order & Bulk Order Banner */}
       <section className="border-t border-[#2a241d] bg-[#120f0c]">
         <FadeInUp className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-6 sm:px-6 sm:py-8 md:flex-row md:items-center">
           <div>
             <h2 className="text-xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-2xl">
-              Track Order or Verify Bottle
+              Track Order or Bulk Inquiry
             </h2>
             <p className="mt-1 text-xs text-[#a69984]">
-              Check live delivery status and batch code authenticity.
+              Check live delivery status or request wedding &amp; corporate bulk
+              pricing.
             </p>
           </div>
-          <Link
-            href="/track"
-            className="w-full shrink-0 rounded-full border border-[#c8a46b] bg-[#c8a46b]/10 px-6 py-2.5 text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#ead09a] transition hover:bg-[#c8a46b] hover:text-[#0b0a09] sm:w-auto"
-          >
-            Track Order
-          </Link>
+          <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
+            <Link
+              href="/bulk-order"
+              className="flex-1 rounded-full border border-[#2a241d] bg-[#141210] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-[0.16em] text-[#ead09a] transition hover:border-[#c8a46b] sm:flex-initial"
+            >
+              Bulk Order
+            </Link>
+            <Link
+              href="/track"
+              className="flex-1 rounded-full border border-[#c8a46b] bg-[#c8a46b]/10 px-6 py-2.5 text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#ead09a] transition hover:bg-[#c8a46b] hover:text-[#0b0a09] sm:flex-initial"
+            >
+              Track Order
+            </Link>
+          </div>
         </FadeInUp>
       </section>
     </div>
