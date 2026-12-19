@@ -109,12 +109,14 @@ function LoginContent() {
       type: "email",
     });
 
-    setLoading(false);
-
     if (verifyError) {
+      setLoading(false);
       setError(verifyError.message);
       return;
     }
+
+    await fetch("/api/auth/sync-profile", { method: "POST" }).catch(() => {});
+    setLoading(false);
 
     router.push("/account");
     router.refresh();

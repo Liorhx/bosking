@@ -72,9 +72,9 @@ export function OfferCountdownBar() {
         <span className="inline-flex items-center gap-1.5">
           <Timer className="h-3.5 w-3.5 text-[#c8a46b]" />
           <span>
-            15-Day Launch: Any 50ML ₹799{" "}
-            <span className="line-through opacity-70">₹1,999</span> · Any 3
-            Collection ₹1,899{" "}
+            🎄 Christmas Sale: 50ML ₹799{" "}
+            <span className="line-through opacity-70">₹1,999</span> · Gift
+            3-Pack ₹1,899{" "}
             <span className="line-through opacity-70">₹5,997</span>
           </span>
         </span>

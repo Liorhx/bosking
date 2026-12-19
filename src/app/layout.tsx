@@ -3,6 +3,7 @@ import { Montserrat } from "next/font/google";
 import { CartDrawer } from "@/components/CartDrawer";
 import { CartProvider } from "@/components/CartProvider";
 import { Footer } from "@/components/Footer";
+import { ChristmasSnow } from "@/components/motion/ChristmasSnow";
 import { EntranceSparkles } from "@/components/motion/EntranceSparkles";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
@@ -28,6 +29,7 @@ export default function RootLayout({
     <html lang="en" className={`${montserrat.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col overflow-x-hidden bg-[#0b0a09] text-[#f5efe6]">
         <CartProvider>
+          <ChristmasSnow />
           <EntranceSparkles />
           <Navbar />
           <CartDrawer />

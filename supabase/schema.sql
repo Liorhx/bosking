@@ -5,16 +5,24 @@
 
 create extension if not exists "pgcrypto";
 
--- 1. PROFILES (automatically created on Google Login or Email 6-Digit OTP)
+-- 1. PROFILES (automatically created & synced on Google Login or Email 6-Digit OTP)
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
   full_name text,
+  phone text,
+  avatar_url text,
   role text not null default 'customer' check (role in ('customer', 'admin')),
   default_address jsonb,
+  last_login_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Upgrade existing profiles table safely if it was created earlier
+alter table public.profiles add column if not exists phone text;
+alter table public.profiles add column if not exists avatar_url text;
+alter table public.profiles add column if not exists last_login_at timestamptz default now();
 
 create or replace function public.handle_new_user()
 returns trigger
@@ -22,15 +30,21 @@ language plpgsql
 security definer set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, full_name)
+  insert into public.profiles (id, email, full_name, phone, avatar_url, last_login_at)
   values (
     new.id,
     coalesce(new.email, ''),
-    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', split_part(coalesce(new.email, 'User'), '@', 1))
+    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', split_part(coalesce(new.email, 'User'), '@', 1)),
+    nullif(coalesce(new.phone, new.raw_user_meta_data->>'phone', new.raw_user_meta_data->>'phone_number', ''), ''),
+    coalesce(new.raw_user_meta_data->>'avatar_url', new.raw_user_meta_data->>'picture'),
+    now()
   )
   on conflict (id) do update
     set email = excluded.email,
         full_name = coalesce(public.profiles.full_name, excluded.full_name),
+        phone = coalesce(public.profiles.phone, excluded.phone),
+        avatar_url = coalesce(excluded.avatar_url, public.profiles.avatar_url),
+        last_login_at = now(),
         updated_at = now();
   return new;
 end;
@@ -40,6 +54,22 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+-- Backfill any existing auth.users who signed up before this schema ran
+insert into public.profiles (id, email, full_name, phone, avatar_url, last_login_at)
+select
+  u.id,
+  coalesce(u.email, ''),
+  coalesce(u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name', split_part(coalesce(u.email, 'User'), '@', 1)),
+  nullif(coalesce(u.phone, u.raw_user_meta_data->>'phone', u.raw_user_meta_data->>'phone_number', ''), ''),
+  coalesce(u.raw_user_meta_data->>'avatar_url', u.raw_user_meta_data->>'picture'),
+  coalesce(u.last_sign_in_at, now())
+from auth.users u
+on conflict (id) do update
+  set email = excluded.email,
+      full_name = coalesce(public.profiles.full_name, excluded.full_name),
+      phone = coalesce(public.profiles.phone, excluded.phone),
+      avatar_url = coalesce(excluded.avatar_url, public.profiles.avatar_url);
 
 create or replace function public.is_admin()
 returns boolean

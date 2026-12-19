@@ -5,6 +5,7 @@ import {
   STANDARD_SHIPPING_FEE_INR,
 } from "@/lib/constants";
 import { createLocalOrder, getLocalProducts } from "@/lib/demo-store";
+import { syncUserProfile, updateProfileContact } from "@/lib/profile-sync";
 import {
   isRazorpayConfigured,
   isSupabaseAdminConfigured,
@@ -190,7 +191,10 @@ export async function POST(request: Request) {
       const { data } = (await supabase?.auth.getUser()) ?? {
         data: { user: null },
       };
-      userId = data.user?.id ?? null;
+      if (data.user) {
+        userId = data.user.id;
+        await syncUserProfile(data.user);
+      }
     }
 
     const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!;
@@ -308,6 +312,16 @@ export async function POST(request: Request) {
         currency: "INR",
         status: "created",
       });
+
+      // Save customer phone & shipping address to logged-in user's profile
+      if (userId) {
+        await updateProfileContact({
+          userId,
+          phone: body.customerPhone.trim(),
+          fullName: body.customerName.trim(),
+          defaultAddress: body.shippingAddress,
+        });
+      }
 
       return NextResponse.json({
         order: insertedOrder,

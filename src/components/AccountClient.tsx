@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Package, Shield, User } from "lucide-react";
+import { useState } from "react";
+import { Check, LogOut, Package, Phone, Shield, User } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { formatINR } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +18,10 @@ export function AccountClient({
   isLiveSupabase?: boolean;
 }) {
   const router = useRouter();
+  const [phoneInput, setPhoneInput] = useState(initialUser?.phone || "");
+  const [savingPhone, setSavingPhone] = useState(false);
+  const [phoneSaved, setPhoneSaved] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -25,6 +30,30 @@ export function AccountClient({
     }
     router.push("/login");
     router.refresh();
+  }
+
+  async function handleSavePhone(e: React.FormEvent) {
+    e.preventDefault();
+    setPhoneError("");
+    setPhoneSaved(false);
+    setSavingPhone(true);
+
+    try {
+      const res = await fetch("/api/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: phoneInput }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setPhoneError(data.error || "Could not save phone number.");
+      } else {
+        setPhoneSaved(true);
+      }
+    } catch {
+      setPhoneError("Could not save phone number.");
+    }
+    setSavingPhone(false);
   }
 
   if (!initialUser) {
@@ -84,6 +113,57 @@ export function AccountClient({
           </button>
         </div>
       </div>
+
+      {/* Saved Contact Phone Card */}
+      <form
+        onSubmit={handleSavePhone}
+        className="mt-6 flex flex-col justify-between gap-3 rounded-2xl border border-[#2a241d] bg-[#141210] p-4 sm:flex-row sm:items-center"
+      >
+        <div className="flex items-center gap-2.5">
+          <Phone className="h-4 w-4 shrink-0 text-[#c8a46b]" />
+          <div>
+            <p className="text-xs font-semibold text-[#f5efe6]">
+              Delivery Phone Number
+            </p>
+            <p className="text-[11px] text-[#a69984]">
+              Saved to your profile for faster checkout &amp; order tracking.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="tel"
+            required
+            value={phoneInput}
+            onChange={(e) => {
+              setPhoneInput(e.target.value);
+              setPhoneSaved(false);
+            }}
+            placeholder="+91 98765 43210"
+            className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3.5 py-2 text-xs text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none sm:w-48"
+          />
+          <button
+            type="submit"
+            disabled={savingPhone}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#c8a46b] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#0b0a09] transition hover:bg-[#ead09a] disabled:opacity-60"
+          >
+            {phoneSaved ? (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                Saved
+              </>
+            ) : savingPhone ? (
+              "Saving..."
+            ) : (
+              "Save Phone"
+            )}
+          </button>
+        </div>
+      </form>
+      {phoneError && (
+        <p className="mt-2 text-xs text-red-300">{phoneError}</p>
+      )}
 
       <div className="mt-6">
         <h2 className="font-display text-xl font-bold uppercase text-[#ead09a]">

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { syncUserProfile } from "@/lib/profile-sync";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -36,11 +37,15 @@ export async function GET(request: NextRequest) {
     },
   });
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     return NextResponse.redirect(
       `${redirectBase}/login?error=${encodeURIComponent(error.message)}`
     );
+  }
+
+  if (data.user) {
+    await syncUserProfile(data.user);
   }
 
   return response;

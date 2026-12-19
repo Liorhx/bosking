@@ -63,7 +63,7 @@ export default function CheckoutPage() {
     const supabase = createClient();
     if (!supabase) return;
 
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(async ({ data }) => {
       if (data.user) {
         setCustomerEmail(data.user.email || "");
         const fullName =
@@ -71,6 +71,38 @@ export default function CheckoutPage() {
           (data.user.user_metadata?.name as string) ||
           "";
         if (fullName) setCustomerName(fullName);
+
+        try {
+          const res = await fetch("/api/account/profile");
+          if (res.ok) {
+            const pData = (await res.json()) as {
+              profile?: {
+                full_name?: string | null;
+                phone?: string | null;
+                default_address?: {
+                  line1?: string;
+                  line2?: string;
+                  city?: string;
+                  state?: string;
+                  postalCode?: string;
+                } | null;
+              } | null;
+            };
+            const p = pData.profile;
+            if (p?.full_name) setCustomerName(p.full_name);
+            if (p?.phone) setCustomerPhone(p.phone);
+            if (p?.default_address) {
+              if (p.default_address.line1) setLine1(p.default_address.line1);
+              if (p.default_address.line2) setLine2(p.default_address.line2);
+              if (p.default_address.city) setCity(p.default_address.city);
+              if (p.default_address.state) setStateName(p.default_address.state);
+              if (p.default_address.postalCode)
+                setPostalCode(p.default_address.postalCode);
+            }
+          }
+        } catch {
+          // ignore prefill fetch error
+        }
       }
     });
   }, []);
