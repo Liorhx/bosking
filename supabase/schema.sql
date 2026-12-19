@@ -129,6 +129,8 @@ create table if not exists public.orders (
   payment_gateway_order_id text,
   payment_gateway_payment_id text,
   subtotal_inr integer not null,
+  discount_inr integer not null default 0,
+  coupon_code text,
   shipping_inr integer not null default 0,
   total_inr integer not null,
   tracking_status text not null default 'placed' check (
@@ -181,6 +183,22 @@ create table if not exists public.payment_transactions (
   created_at timestamptz not null default now()
 );
 
+-- 8. COUPONS (Admin-created discount codes)
+create table if not exists public.coupons (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,
+  discount_type text not null check (discount_type in ('percent', 'flat')),
+  discount_value integer not null check (discount_value > 0),
+  min_order_inr integer not null default 0,
+  max_discount_inr integer,
+  is_active boolean not null default true,
+  used_count integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+alter table public.orders add column if not exists discount_inr integer not null default 0;
+alter table public.orders add column if not exists coupon_code text;
+
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS)
 -- ============================================================================
@@ -192,6 +210,11 @@ alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.order_tracking_events enable row level security;
 alter table public.payment_transactions enable row level security;
+alter table public.coupons enable row level security;
+
+drop policy if exists "Admin manage coupons" on public.coupons;
+create policy "Admin manage coupons" on public.coupons
+  for all using (public.is_admin());
 
 -- Profiles
 drop policy if exists "Users read own profile" on public.profiles;

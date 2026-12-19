@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { getCatalogProducts, getUserOrders } from "@/lib/catalog";
 import { STANDARD_SHIPPING_FEE_INR } from "@/lib/constants";
 import { createLocalOrder, getLocalProducts } from "@/lib/demo-store";
+import {
+  calculateCouponDiscount,
+  findActiveCouponByCode,
+  incrementCouponUsage,
+} from "@/lib/coupons";
 import { syncUserProfile, updateProfileContact } from "@/lib/profile-sync";
 import {
   isRazorpayConfigured,
@@ -33,6 +38,7 @@ interface CheckoutPayload {
   customerPhone: string;
   shippingAddress: ShippingAddress;
   paymentMethod: PaymentMethod;
+  couponCode?: string;
   items: CheckoutItemInput[];
 }
 
@@ -176,8 +182,29 @@ export async function POST(request: Request) {
       });
     }
 
+    let discountInr = 0;
+    let appliedCouponCode: string | null = null;
+    if (body.couponCode?.trim()) {
+      const coupon = await findActiveCouponByCode(body.couponCode);
+      if (!coupon) {
+        return NextResponse.json(
+          { error: "Invalid or expired coupon code." },
+          { status: 400 }
+        );
+      }
+      const check = calculateCouponDiscount(coupon, subtotal);
+      if (!check.valid) {
+        return NextResponse.json(
+          { error: check.reason || "Coupon is not valid for this order." },
+          { status: 400 }
+        );
+      }
+      discountInr = check.discountInr;
+      appliedCouponCode = coupon.code;
+    }
+
     const shippingFee = STANDARD_SHIPPING_FEE_INR;
-    const total = subtotal + shippingFee;
+    const total = Math.max(1, subtotal - discountInr) + shippingFee;
     const orderNumber = generateOrderNumber();
 
     // Determine logged-in user if Supabase auth is active
@@ -232,24 +259,31 @@ export async function POST(request: Request) {
 
     // Persist in Supabase if configured with Service Role
     if (admin) {
+      const orderPayload: Record<string, unknown> = {
+        order_number: orderNumber,
+        user_id: userId,
+        customer_email: body.customerEmail.trim().toLowerCase(),
+        customer_name: body.customerName.trim(),
+        customer_phone: body.customerPhone.trim(),
+        shipping_address: body.shippingAddress,
+        payment_method: paymentMethod,
+        payment_status: paymentStatus,
+        payment_gateway_order_id: gatewayOrderId,
+        subtotal_inr: subtotal,
+        shipping_inr: shippingFee,
+        total_inr: total,
+        tracking_status: "placed",
+        estimated_delivery: "3–5 Business Days",
+      };
+
+      if (discountInr > 0 && appliedCouponCode) {
+        orderPayload.discount_inr = discountInr;
+        orderPayload.coupon_code = appliedCouponCode;
+      }
+
       const { data: insertedOrder, error: orderError } = await admin
         .from("orders")
-        .insert({
-          order_number: orderNumber,
-          user_id: userId,
-          customer_email: body.customerEmail.trim().toLowerCase(),
-          customer_name: body.customerName.trim(),
-          customer_phone: body.customerPhone.trim(),
-          shipping_address: body.shippingAddress,
-          payment_method: paymentMethod,
-          payment_status: paymentStatus,
-          payment_gateway_order_id: gatewayOrderId,
-          subtotal_inr: subtotal,
-          shipping_inr: shippingFee,
-          total_inr: total,
-          tracking_status: "placed",
-          estimated_delivery: "3–5 Business Days",
-        })
+        .insert(orderPayload)
         .select("*")
         .single();
 
@@ -309,6 +343,10 @@ export async function POST(request: Request) {
         status: "created",
       });
 
+      if (appliedCouponCode) {
+        await incrementCouponUsage(appliedCouponCode);
+      }
+
       // Save customer phone & shipping address to logged-in user's profile
       if (userId) {
         await updateProfileContact({
@@ -344,6 +382,8 @@ export async function POST(request: Request) {
       payment_status: paymentStatus,
       payment_gateway_order_id: gatewayOrderId,
       subtotal_inr: subtotal,
+      discount_inr: discountInr,
+      coupon_code: appliedCouponCode,
       shipping_inr: shippingFee,
       total_inr: total,
       tracking_status: "placed",
@@ -361,6 +401,10 @@ export async function POST(request: Request) {
         },
       ],
     };
+
+    if (appliedCouponCode) {
+      await incrementCouponUsage(appliedCouponCode);
+    }
 
     createLocalOrder(localOrder);
 

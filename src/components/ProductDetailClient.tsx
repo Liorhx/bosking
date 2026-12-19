@@ -90,9 +90,6 @@ export function ProductDetailClient({ product }: { product: Product }) {
               {formatINR(activeVariant.compare_at_inr)}
             </span>
           )}
-          <span className="text-xs text-[#a69984]">
-            ({activeVariant.stock} in stock)
-          </span>
         </div>
 
         <p className="mt-3.5 text-sm leading-relaxed text-[#bfb29d]">

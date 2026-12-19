@@ -9,6 +9,19 @@ export type TrackingStatus =
 
 export type PaymentMethod = "razorpay";
 export type PaymentStatus = "pending" | "paid" | "failed";
+export type DiscountType = "percent" | "flat";
+
+export interface Coupon {
+  id: string;
+  code: string;
+  discount_type: DiscountType;
+  discount_value: number;
+  min_order_inr: number;
+  max_discount_inr: number | null;
+  is_active: boolean;
+  used_count: number;
+  created_at: string;
+}
 
 export interface ProductVariant {
   id: string;
@@ -81,6 +94,8 @@ export interface Order {
   payment_gateway_order_id?: string | null;
   payment_gateway_payment_id?: string | null;
   subtotal_inr: number;
+  discount_inr?: number;
+  coupon_code?: string | null;
   shipping_inr: number;
   total_inr: number;
   tracking_status: TrackingStatus;

@@ -1,12 +1,19 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { Order, Product, ProductBatch, TrackingStatus } from "@/types";
+import type {
+  Coupon,
+  Order,
+  Product,
+  ProductBatch,
+  TrackingStatus,
+} from "@/types";
 
 interface LocalStoreData {
   products: Product[];
   orders: Order[];
   batches: ProductBatch[];
+  coupons?: Coupon[];
 }
 
 const INITIAL_PRODUCTS: Product[] = [
@@ -295,7 +302,11 @@ function readLocalStore(): LocalStoreData {
       products: structuredClone(INITIAL_PRODUCTS),
       orders: structuredClone(INITIAL_ORDERS),
       batches: structuredClone(INITIAL_BATCHES),
+      coupons: [],
     };
+  }
+  if (!memoryStore.coupons) {
+    memoryStore.coupons = [];
   }
   return memoryStore;
 }
@@ -420,4 +431,61 @@ export function verifyLocalBatch(batchCode: string): ProductBatch | null {
       (b) => b.batch_code.toUpperCase() === normalized
     ) ?? null
   );
+}
+
+export function getLocalCoupons(): Coupon[] {
+  return readLocalStore().coupons ?? [];
+}
+
+export function getLocalCouponByCode(code: string): Coupon | null {
+  const normalized = code.trim().toUpperCase();
+  return (
+    (readLocalStore().coupons ?? []).find(
+      (c) => c.code.toUpperCase() === normalized
+    ) ?? null
+  );
+}
+
+export function createLocalCoupon(coupon: Coupon): Coupon {
+  const store = readLocalStore();
+  store.coupons = [
+    coupon,
+    ...(store.coupons ?? []).filter(
+      (c) => c.code.toUpperCase() !== coupon.code.toUpperCase()
+    ),
+  ];
+  writeLocalStore(store);
+  return coupon;
+}
+
+export function toggleLocalCoupon(id: string, isActive: boolean): Coupon | null {
+  const store = readLocalStore();
+  const list = store.coupons ?? [];
+  const idx = list.findIndex((c) => c.id === id);
+  if (idx === -1) return null;
+  list[idx] = { ...list[idx], is_active: isActive };
+  store.coupons = list;
+  writeLocalStore(store);
+  return list[idx];
+}
+
+export function deleteLocalCoupon(id: string): boolean {
+  const store = readLocalStore();
+  const list = store.coupons ?? [];
+  const next = list.filter((c) => c.id !== id);
+  if (next.length === list.length) return false;
+  store.coupons = next;
+  writeLocalStore(store);
+  return true;
+}
+
+export function incrementLocalCouponUsage(code: string): void {
+  const store = readLocalStore();
+  const normalized = code.trim().toUpperCase();
+  store.coupons = (store.coupons ?? []).map((c) =>
+    c.code.toUpperCase() === normalized
+      ? { ...c, used_count: (c.used_count || 0) + 1 }
+      : c
+  );
+  writeLocalStore(store);
 }

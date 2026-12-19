@@ -10,6 +10,8 @@ import {
   Lock,
   Phone,
   ShoppingBag,
+  Tag,
+  X,
 } from "lucide-react";
 import { getCartItemKey, useCart } from "@/components/CartProvider";
 import { STANDARD_SHIPPING_FEE_INR, formatINR } from "@/lib/constants";
@@ -54,6 +56,14 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [showMobileSummary, setShowMobileSummary] = useState(false);
+
+  const [couponInput, setCouponInput] = useState("");
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountInr: number;
+  } | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -103,8 +113,53 @@ export default function CheckoutPage() {
     });
   }, []);
 
+  const discountInr = appliedCoupon?.discountInr ?? 0;
   const shippingFee = subtotalInr === 0 ? 0 : STANDARD_SHIPPING_FEE_INR;
-  const totalInr = subtotalInr + shippingFee;
+  const totalInr = Math.max(1, subtotalInr - discountInr) + shippingFee;
+
+  async function handleApplyCoupon(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    setCouponError("");
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponError("Enter a coupon code.");
+      return;
+    }
+
+    setApplyingCoupon(true);
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotalInr }),
+      });
+      const data = (await res.json()) as {
+        valid?: boolean;
+        coupon?: { code: string };
+        discountInr?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.valid || !data.coupon) {
+        setCouponError(data.error || "Invalid coupon code.");
+        setAppliedCoupon(null);
+      } else {
+        setAppliedCoupon({
+          code: data.coupon.code,
+          discountInr: data.discountInr || 0,
+        });
+        setCouponInput(data.coupon.code);
+      }
+    } catch {
+      setCouponError("Could not validate coupon.");
+    }
+    setApplyingCoupon(false);
+  }
+
+  function handleRemoveCoupon() {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError("");
+  }
 
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
@@ -128,6 +183,7 @@ export default function CheckoutPage() {
             country: "India",
           },
           paymentMethod,
+          couponCode: appliedCoupon?.code,
           items: items.map((i) => ({
             productId: i.productId,
             variantId: i.variantId,
@@ -289,12 +345,59 @@ export default function CheckoutPage() {
                 </li>
               ))}
             </ul>
-            <div className="mt-2.5 flex justify-between border-t border-[#2a241d] pt-2 text-[#a69984]">
-              <span>Shipping</span>
-              <span>{formatINR(shippingFee)}</span>
+            <div className="mt-2.5 space-y-1.5 border-t border-[#2a241d] pt-2 text-[#a69984]">
+              {appliedCoupon && (
+                <div className="flex justify-between text-emerald-300">
+                  <span>Coupon ({appliedCoupon.code})</span>
+                  <span>-{formatINR(discountInr)}</span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span>Shipping</span>
+                <span>{formatINR(shippingFee)}</span>
+              </div>
             </div>
           </div>
         )}
+
+        {/* Mobile quick coupon bar */}
+        <div className="border-t border-[#2a241d] bg-[#110f0d] px-4 py-3">
+          {appliedCoupon ? (
+            <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200">
+              <span className="flex items-center gap-1.5 font-semibold">
+                <Tag className="h-3.5 w-3.5" />
+                {appliedCoupon.code} applied (-{formatINR(discountInr)})
+              </span>
+              <button
+                type="button"
+                onClick={handleRemoveCoupon}
+                aria-label="Remove coupon"
+                className="text-emerald-200 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleApplyCoupon} className="flex gap-2">
+              <input
+                value={couponInput}
+                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                placeholder="Have a coupon code?"
+                className="min-w-0 flex-1 rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2 text-xs uppercase text-[#f5efe6] placeholder:normal-case focus:border-[#c8a46b] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={applyingCoupon}
+                className="shrink-0 rounded-xl border border-[#c8a46b] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#ead09a] hover:bg-[#c8a46b] hover:text-[#0b0a09] disabled:opacity-60"
+              >
+                {applyingCoupon ? "..." : "Apply"}
+              </button>
+            </form>
+          )}
+          {couponError && (
+            <p className="mt-1.5 text-[11px] text-red-300">{couponError}</p>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
@@ -477,11 +580,58 @@ export default function CheckoutPage() {
             ))}
           </ul>
 
+          {/* Desktop Coupon Code Box */}
+          <div className="mt-4 hidden border-t border-[#2a241d] pt-4 lg:block">
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#cbb896]">
+              <Tag className="h-3.5 w-3.5 text-[#c8a46b]" />
+              Promo / Coupon Code
+            </label>
+            {appliedCoupon ? (
+              <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-950/30 px-3.5 py-2.5 text-xs text-emerald-200">
+                <span className="font-semibold">
+                  {appliedCoupon.code} · Saved {formatINR(discountInr)}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRemoveCoupon}
+                  className="text-emerald-200 underline hover:text-white"
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                <input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="Enter code (e.g. BOSKIN10)"
+                  className="min-w-0 flex-1 rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3.5 py-2 text-xs uppercase text-[#f5efe6] placeholder:normal-case focus:border-[#c8a46b] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={applyingCoupon}
+                  className="shrink-0 rounded-xl border border-[#c8a46b] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#ead09a] transition hover:bg-[#c8a46b] hover:text-[#0b0a09] disabled:opacity-60"
+                >
+                  {applyingCoupon ? "Checking..." : "Apply"}
+                </button>
+              </form>
+            )}
+            {couponError && (
+              <p className="mt-1.5 text-xs text-red-300">{couponError}</p>
+            )}
+          </div>
+
           <div className="mt-4 space-y-2 border-t border-[#2a241d] pt-4 text-sm">
             <div className="flex justify-between text-[#a69984]">
               <span>Subtotal</span>
               <span>{formatINR(subtotalInr)}</span>
             </div>
+            {appliedCoupon && (
+              <div className="flex justify-between text-emerald-300">
+                <span>Coupon ({appliedCoupon.code})</span>
+                <span>-{formatINR(discountInr)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-[#a69984]">
               <span>Express Surface Shipping</span>
               <span>{formatINR(shippingFee)}</span>

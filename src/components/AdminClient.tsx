@@ -2,9 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PackageCheck, PlusCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import {
+  PackageCheck,
+  PlusCircle,
+  RefreshCw,
+  ShieldAlert,
+  Tag,
+  Trash2,
+} from "lucide-react";
 import { TRACKING_STEPS, formatINR } from "@/lib/constants";
-import type { Order, TrackingStatus } from "@/types";
+import type { Coupon, DiscountType, Order, TrackingStatus } from "@/types";
 
 export function AdminClient({
   isAuthorized,
@@ -40,6 +47,30 @@ export function AdminClient({
   const [prodBaseNotes, setProdBaseNotes] = useState("Amber, Sandalwood");
   const [savingProd, setSavingProd] = useState(false);
 
+  // Coupons state
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [couponsTableMissing, setCouponsTableMissing] = useState(false);
+  const [couponCode, setCouponCode] = useState("");
+  const [discountType, setDiscountType] = useState<DiscountType>("percent");
+  const [discountValue, setDiscountValue] = useState("15");
+  const [minOrderInr, setMinOrderInr] = useState("0");
+  const [maxDiscountInr, setMaxDiscountInr] = useState("");
+  const [savingCoupon, setSavingCoupon] = useState(false);
+
+  async function loadCoupons() {
+    try {
+      const res = await fetch("/api/admin/coupons");
+      const data = (await res.json()) as {
+        coupons?: Coupon[];
+        tableMissing?: boolean;
+      };
+      setCoupons(data.coupons || []);
+      setCouponsTableMissing(Boolean(data.tableMissing));
+    } catch {
+      // ignore
+    }
+  }
+
   async function loadOrders() {
     setLoading(true);
     try {
@@ -55,13 +86,22 @@ export function AdminClient({
   useEffect(() => {
     if (!isAuthorized) return;
     let active = true;
-    fetch("/api/admin/orders")
-      .then((res) => res.json())
-      .then((data: { orders?: Order[] }) => {
-        if (!active) return;
-        setOrders(data.orders || []);
-        setLoading(false);
-      })
+    Promise.all([
+      fetch("/api/admin/orders").then((r) => r.json()),
+      fetch("/api/admin/coupons").then((r) => r.json()),
+    ])
+      .then(
+        ([ordersData, couponsData]: [
+          { orders?: Order[] },
+          { coupons?: Coupon[]; tableMissing?: boolean },
+        ]) => {
+          if (!active) return;
+          setOrders(ordersData.orders || []);
+          setCoupons(couponsData.coupons || []);
+          setCouponsTableMissing(Boolean(couponsData.tableMissing));
+          setLoading(false);
+        }
+      )
       .catch(() => {
         if (active) setLoading(false);
       });
@@ -142,6 +182,68 @@ export function AdminClient({
       setProdSubtitle("");
     } else {
       setStatusMessage("Failed to add product.");
+    }
+  }
+
+  async function handleCreateCoupon(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingCoupon(true);
+    setStatusMessage("");
+
+    const res = await fetch("/api/admin/coupons", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: couponCode,
+        discountType,
+        discountValue: Number(discountValue),
+        minOrderInr: Number(minOrderInr || 0),
+        maxDiscountInr:
+          discountType === "percent" && maxDiscountInr
+            ? Number(maxDiscountInr)
+            : null,
+      }),
+    });
+
+    const data = (await res.json()) as { coupon?: Coupon; error?: string };
+    setSavingCoupon(false);
+    if (!res.ok || !data.coupon) {
+      setStatusMessage(data.error || "Failed to create coupon.");
+      return;
+    }
+
+    setStatusMessage(
+      `Created coupon "${data.coupon.code}" (${
+        data.coupon.discount_type === "percent"
+          ? `${data.coupon.discount_value}% OFF`
+          : `${formatINR(data.coupon.discount_value)} OFF`
+      }).`
+    );
+    setCouponCode("");
+    setMaxDiscountInr("");
+    await loadCoupons();
+  }
+
+  async function handleToggleCoupon(coupon: Coupon) {
+    const res = await fetch("/api/admin/coupons", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: coupon.id, isActive: !coupon.is_active }),
+    });
+    if (res.ok) {
+      await loadCoupons();
+    }
+  }
+
+  async function handleDeleteCoupon(coupon: Coupon) {
+    const res = await fetch("/api/admin/coupons", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: coupon.id }),
+    });
+    if (res.ok) {
+      setStatusMessage(`Deleted coupon "${coupon.code}".`);
+      await loadCoupons();
     }
   }
 
@@ -371,8 +473,168 @@ export function AdminClient({
           )}
         </div>
 
-        {/* Add New Perfume */}
-        <div className="lg:col-span-5">
+        {/* Add New Perfume & Coupons */}
+        <div className="space-y-6 lg:col-span-5">
+          {/* Discount Coupons Management */}
+          <div className="rounded-2xl border border-[#2a241d] bg-[#141210] p-6">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#ead09a]">
+              <Tag className="h-4 w-4" />
+              <h2>Discount Coupons ({coupons.length})</h2>
+            </div>
+
+            {couponsTableMissing && (
+              <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-950/30 p-3 text-xs text-amber-200">
+                Run the updated <code className="font-mono">supabase/schema.sql</code> in Supabase SQL Editor to enable coupons in PostgreSQL.
+              </p>
+            )}
+
+            <form onSubmit={handleCreateCoupon} className="mt-4 space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs text-[#cbb896]">
+                    Coupon Code *
+                  </label>
+                  <input
+                    required
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. BOSKIN20"
+                    className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2 text-sm uppercase text-[#f5efe6] placeholder:normal-case"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-[#cbb896]">
+                    Discount Type *
+                  </label>
+                  <select
+                    value={discountType}
+                    onChange={(e) =>
+                      setDiscountType(e.target.value as DiscountType)
+                    }
+                    className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2 text-sm text-[#f5efe6]"
+                  >
+                    <option value="percent">Percentage (% Off)</option>
+                    <option value="flat">Flat Amount (₹ Off)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs text-[#cbb896]">
+                    {discountType === "percent"
+                      ? "Discount (%)*"
+                      : "Discount Amount (₹)*"}
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    max={discountType === "percent" ? 95 : 100000}
+                    value={discountValue}
+                    onChange={(e) => setDiscountValue(e.target.value)}
+                    placeholder={discountType === "percent" ? "15" : "200"}
+                    className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2 text-sm text-[#f5efe6]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-[#cbb896]">
+                    Min Order (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={minOrderInr}
+                    onChange={(e) => setMinOrderInr(e.target.value)}
+                    placeholder="0"
+                    className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2 text-sm text-[#f5efe6]"
+                  />
+                </div>
+              </div>
+
+              {discountType === "percent" && (
+                <div>
+                  <label className="mb-1 block text-xs text-[#cbb896]">
+                    Max Discount Cap (₹, Optional)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={maxDiscountInr}
+                    onChange={(e) => setMaxDiscountInr(e.target.value)}
+                    placeholder="Leave blank for no cap"
+                    className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2 text-sm text-[#f5efe6]"
+                  />
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingCoupon}
+                className="w-full rounded-full bg-[#c8a46b] py-2.5 text-xs font-bold uppercase tracking-[0.18em] text-[#0b0a09] transition hover:bg-[#ead09a] disabled:opacity-60"
+              >
+                {savingCoupon ? "Creating..." : "Create Coupon"}
+              </button>
+            </form>
+
+            {coupons.length > 0 && (
+              <div className="mt-4 space-y-2 border-t border-[#2a241d] pt-4">
+                {coupons.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-[#ead09a]">
+                          {c.code}
+                        </span>
+                        <span className="rounded-full bg-[#1f1a14] px-2 py-0.5 text-[10px] font-semibold text-[#c8a46b]">
+                          {c.discount_type === "percent"
+                            ? `${c.discount_value}% OFF`
+                            : `${formatINR(c.discount_value)} OFF`}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-[#a69984]">
+                        Used {c.used_count}×
+                        {c.min_order_inr > 0
+                          ? ` · Min ${formatINR(c.min_order_inr)}`
+                          : ""}
+                        {c.max_discount_inr
+                          ? ` · Max ${formatINR(c.max_discount_inr)}`
+                          : ""}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCoupon(c)}
+                        className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${
+                          c.is_active
+                            ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
+                            : "border-[#2a241d] text-[#a69984]"
+                        }`}
+                      >
+                        {c.is_active ? "Active" : "Paused"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCoupon(c)}
+                        aria-label={`Delete ${c.code}`}
+                        className="rounded-lg p-1.5 text-[#7c705f] transition hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <form
             onSubmit={handleAddProduct}
             className="space-y-4 rounded-2xl border border-[#2a241d] bg-[#141210] p-6"
