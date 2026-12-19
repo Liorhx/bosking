@@ -99,7 +99,7 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
                 Pick Any 3 of 4 Perfumes
               </h2>
               <p className="mt-1 text-xs text-[#bfb29d] sm:text-sm">
-                3 × 50ml bottles · Free shipping &amp; festive gift box
+                3 × 50ml bottles · Festive gift box
               </p>
             </div>
 
@@ -219,7 +219,7 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
                 </p>
                 <p className="mt-0.5 text-[11px] text-[#a69984]">
                   {isComplete
-                    ? "Free shipping unlocked"
+                    ? "Ready for checkout"
                     : `Pick ${3 - selectedSlugs.length} more bottle(s)`}
                 </p>
               </div>

@@ -18,7 +18,7 @@ const FAQS = [
   },
   {
     q: "What is the 3-Bottle Collection offer?",
-    a: "Pick any 3 full-size 50ml perfumes from Sniper, Phantom, Venom, and Royal for ₹1,899 with free shipping across India.",
+    a: "Pick any 3 full-size 50ml perfumes from Sniper, Phantom, Venom, and Royal for ₹1,899 (saving ₹4,098 off the regular value).",
   },
 ];
 

@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCatalogProducts, getUserOrders } from "@/lib/catalog";
-import {
-  FREE_SHIPPING_THRESHOLD_INR,
-  STANDARD_SHIPPING_FEE_INR,
-} from "@/lib/constants";
+import { STANDARD_SHIPPING_FEE_INR } from "@/lib/constants";
 import { createLocalOrder, getLocalProducts } from "@/lib/demo-store";
 import { syncUserProfile, updateProfileContact } from "@/lib/profile-sync";
 import {
@@ -179,8 +176,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const shippingFee =
-      subtotal >= FREE_SHIPPING_THRESHOLD_INR ? 0 : STANDARD_SHIPPING_FEE_INR;
+    const shippingFee = STANDARD_SHIPPING_FEE_INR;
     const total = subtotal + shippingFee;
     const orderNumber = generateOrderNumber();
 

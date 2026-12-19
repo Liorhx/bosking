@@ -6,11 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { getCartItemKey, useCart } from "@/components/CartProvider";
 import { LUXURY_EASE } from "@/components/motion/MotionPrimitives";
-import {
-  FREE_SHIPPING_THRESHOLD_INR,
-  STANDARD_SHIPPING_FEE_INR,
-  formatINR,
-} from "@/lib/constants";
+import { STANDARD_SHIPPING_FEE_INR, formatINR } from "@/lib/constants";
 
 export function CartDrawer() {
   const {
@@ -22,11 +18,7 @@ export function CartDrawer() {
     subtotalInr,
   } = useCart();
 
-  const remainingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD_INR - subtotalInr);
-  const shippingFee =
-    subtotalInr >= FREE_SHIPPING_THRESHOLD_INR || subtotalInr === 0
-      ? 0
-      : STANDARD_SHIPPING_FEE_INR;
+  const shippingFee = subtotalInr === 0 ? 0 : STANDARD_SHIPPING_FEE_INR;
 
   return (
     <AnimatePresence>
@@ -63,19 +55,6 @@ export function CartDrawer() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-
-            {items.length > 0 && (
-              <div className="border-b border-[#2a241d] bg-[#171411] px-5 py-2 text-xs text-[#cbb896]">
-                {remainingForFree === 0 ? (
-                  <span>You unlocked complimentary express surface shipping!</span>
-                ) : (
-                  <span>
-                    Add <strong>{formatINR(remainingForFree)}</strong> more for
-                    free shipping.
-                  </span>
-                )}
-              </div>
-            )}
 
             <div className="flex-1 overflow-y-auto px-5 py-4">
               {items.length === 0 ? (
@@ -186,9 +165,7 @@ export function CartDrawer() {
                   </div>
                   <div className="flex justify-between text-[#a69984]">
                     <span>Shipping</span>
-                    <span>
-                      {shippingFee === 0 ? "Free" : formatINR(shippingFee)}
-                    </span>
+                    <span>{formatINR(shippingFee)}</span>
                   </div>
                   <div className="flex justify-between border-t border-[#2a241d] pt-2 text-base font-semibold text-[#f5efe6]">
                     <span>Total</span>

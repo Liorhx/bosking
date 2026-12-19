@@ -12,11 +12,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { getCartItemKey, useCart } from "@/components/CartProvider";
-import {
-  FREE_SHIPPING_THRESHOLD_INR,
-  STANDARD_SHIPPING_FEE_INR,
-  formatINR,
-} from "@/lib/constants";
+import { STANDARD_SHIPPING_FEE_INR, formatINR } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import type { PaymentMethod } from "@/types";
 
@@ -107,10 +103,7 @@ export default function CheckoutPage() {
     });
   }, []);
 
-  const shippingFee =
-    subtotalInr >= FREE_SHIPPING_THRESHOLD_INR || subtotalInr === 0
-      ? 0
-      : STANDARD_SHIPPING_FEE_INR;
+  const shippingFee = subtotalInr === 0 ? 0 : STANDARD_SHIPPING_FEE_INR;
   const totalInr = subtotalInr + shippingFee;
 
   async function handleCheckout(e: React.FormEvent) {
@@ -298,7 +291,7 @@ export default function CheckoutPage() {
             </ul>
             <div className="mt-2.5 flex justify-between border-t border-[#2a241d] pt-2 text-[#a69984]">
               <span>Shipping</span>
-              <span>{shippingFee === 0 ? "Free" : formatINR(shippingFee)}</span>
+              <span>{formatINR(shippingFee)}</span>
             </div>
           </div>
         )}
@@ -491,7 +484,7 @@ export default function CheckoutPage() {
             </div>
             <div className="flex justify-between text-[#a69984]">
               <span>Express Surface Shipping</span>
-              <span>{shippingFee === 0 ? "Free" : formatINR(shippingFee)}</span>
+              <span>{formatINR(shippingFee)}</span>
             </div>
             <div className="flex justify-between border-t border-[#2a241d] pt-3 text-base font-semibold text-[#f5efe6]">
               <span>Total Payable</span>

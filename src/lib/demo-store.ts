@@ -134,10 +134,10 @@ const INITIAL_PRODUCTS: Product[] = [
     category: "Collection Bundle",
     concentration: "3 Full 50ml Bottles",
     description:
-      "Pick any 3 bottles (50ml each) from Sniper, Phantom, Venom, and Royal at one bundle price with free shipping.",
+      "Pick any 3 bottles (50ml each) from Sniper, Phantom, Venom, and Royal at one signature combo price.",
     top_notes: ["Any 3 of 4 Scents", "Sniper · Phantom"],
     heart_notes: ["Venom · Royal", "30%–40% Pure Oil"],
-    base_notes: ["Free Express Shipping", "Luxury Gift Box"],
+    base_notes: ["Tracked Pan-India Dispatch", "Luxury Gift Box"],
     longevity: "10–16 Hours Each",
     occasion: "Everyday & Gifting",
     image_url: "/editorial/ingredients-flatlay.jpg",

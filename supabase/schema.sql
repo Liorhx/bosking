@@ -359,10 +359,10 @@ values
     'Pick Any 3 Perfumes Among 4 · 3 × 50ml',
     'Collection Bundle',
     '3 Full 50ml Bottles',
-    'Pick any 3 bottles (50ml each) from Sniper, Phantom, Venom, and Royal at one bundle price with free shipping.',
+    'Pick any 3 bottles (50ml each) from Sniper, Phantom, Venom, and Royal at one signature combo price.',
     array['Any 3 of 4 Scents', 'Sniper · Phantom'],
     array['Venom · Royal', '30%–40% Pure Oil'],
-    array['Free Express Shipping', 'Luxury Gift Box'],
+    array['Tracked Pan-India Dispatch', 'Luxury Gift Box'],
     '10–16 Hours Each',
     'Everyday & Gifting',
     '/editorial/ingredients-flatlay.jpg',
@@ -372,7 +372,8 @@ on conflict (slug) do update
   set name = excluded.name,
       subtitle = excluded.subtitle,
       concentration = excluded.concentration,
-      description = excluded.description;
+      description = excluded.description,
+      base_notes = excluded.base_notes;
 
 -- Remove legacy 100ml SKUs if re-running over an older seed
 delete from public.product_variants

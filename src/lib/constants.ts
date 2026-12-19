@@ -1,6 +1,5 @@
 import type { TrackingStatus } from "@/types";
 
-export const FREE_SHIPPING_THRESHOLD_INR = 1899;
 export const STANDARD_SHIPPING_FEE_INR = 99;
 
 export const SUPPORT_PHONE_RAW = "9044914653";
