@@ -42,7 +42,7 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative overflow-hidden border-b border-[#2a241d] transition-colors duration-700 lg:flex lg:min-h-[calc(100svh-108px)] lg:items-center"
+      className="relative overflow-hidden border-b border-[#2a241d] transition-colors duration-700"
       style={{ background: theme.heroBg }}
     >
       <AmbientAura />
@@ -59,45 +59,8 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
         style={{ background: theme.glowBg }}
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
-        {/* 4-Perfume Interactive Switcher */}
-        <div className="mb-5 flex items-center gap-2 overflow-x-auto pb-1 sm:mb-7">
-          {showcaseList.map((item, idx) => {
-            const isSelected = idx === activeIdx;
-            const itemTheme = getScentTheme(item.slug);
-            const shortName = item.name.replace(/^Boskin\s+/i, "");
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setActiveIdx(idx);
-                  setPaused(true);
-                  setShotTrigger((c) => c + 1);
-                }}
-                style={{
-                  borderColor: isSelected ? itemTheme.accentHex : undefined,
-                  backgroundColor: isSelected ? itemTheme.badgeBg : undefined,
-                  color: isSelected ? itemTheme.lightHex : undefined,
-                }}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition ${
-                  isSelected
-                    ? "shadow-[0_0_20px_rgba(0,0,0,0.45)]"
-                    : "border-[#2a241d] bg-[#12100e]/80 text-[#a69984] hover:border-[#4b4032] hover:text-[#f5efe6]"
-                }`}
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: itemTheme.accentHex }}
-                />
-                <span>0{idx + 1}</span>
-                <span>{shortName}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pt-3 pb-18 sm:px-6 sm:pt-6 sm:pb-22 lg:pt-8 lg:pb-24">
+        <div className="grid items-center gap-4 lg:grid-cols-12 lg:gap-8">
           {/* Left Minimal Vibe Copy */}
           <div className="order-2 lg:order-1 lg:col-span-6">
             <AnimatePresence mode="wait">
@@ -114,19 +77,19 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
                   </span>
                 </LivingShimmerPill>
 
-                <h1 className="mt-4 font-display text-4xl leading-[1.02] font-bold uppercase tracking-tight text-[#f5efe6] sm:text-6xl lg:text-7xl">
+                <h1 className="mt-2.5 font-display text-3xl leading-[1.02] font-bold uppercase tracking-tight text-[#f5efe6] sm:mt-3.5 sm:text-5xl lg:text-6xl">
                   {active.name}
                 </h1>
 
                 <p
-                  className="mt-3 max-w-md text-base font-medium tracking-wide sm:text-xl"
+                  className="mt-2 max-w-md text-sm font-medium tracking-wide sm:mt-3 sm:text-lg"
                   style={{ color: theme.lightHex }}
                 >
                   {theme.auraLine}
                 </p>
 
                 {/* Minimal CTAs */}
-                <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3">
                   <motion.div
                     whileHover={{ scale: 1.03 }}
                     whileTap={{ scale: 0.96 }}
@@ -136,10 +99,10 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
                       style={{
                         backgroundColor: theme.accentHex,
                       }}
-                      className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-bold uppercase tracking-[0.16em] text-[#0b0a09] shadow-lg transition hover:brightness-110"
+                      className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-[#0b0a09] shadow-lg transition hover:brightness-110 sm:px-6 sm:py-3 sm:text-xs"
                     >
                       <span>Explore Collection</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </Link>
                   </motion.div>
 
@@ -153,7 +116,7 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
                         borderColor: theme.borderHex,
                         color: theme.lightHex,
                       }}
-                      className="inline-flex items-center gap-2 rounded-full border bg-[#0b0a09]/70 px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition hover:bg-white/5"
+                      className="inline-flex items-center gap-2 rounded-full border bg-[#0b0a09]/70 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition hover:bg-white/5 sm:px-6 sm:py-3 sm:text-xs"
                     >
                       <span>Build Trio</span>
                     </Link>
@@ -164,7 +127,7 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
           </div>
 
           {/* Right Tactical Crosshair + 3D Bottle */}
-          <div className="order-1 mx-auto w-full max-w-xs sm:max-w-sm lg:order-2 lg:col-span-6 lg:max-w-md">
+          <div className="order-1 mx-auto w-full max-w-[205px] sm:max-w-[260px] lg:order-2 lg:col-span-6 lg:max-w-[360px]">
             <div className="relative">
               {/* Rotating sniper reticle ring around bottle */}
               <motion.div
@@ -182,10 +145,13 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={active.id}
-                  initial={{ scale: 0.94, x: 8 }}
-                  animate={{ scale: [0.97, 1.015, 1], x: [6, -3, 0] }}
+                  initial={{ scale: 0.94, x: 10 }}
+                  animate={{
+                    scale: [0.97, 1.025, 0.99, 1.01, 1],
+                    x: [8, -4, 3, -1, 0],
+                  }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.42, ease: LUXURY_EASE }}
+                  transition={{ duration: 0.36, ease: LUXURY_EASE }}
                 >
                   <Tilt3DCard intensity={10} floatIdle className="rounded-2xl">
                     <Link

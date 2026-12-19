@@ -23,6 +23,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-montserrat), system-ui, sans-serif;
   letter-spacing: 0.01em;
+  overflow-x: clip;
 }
 
 .font-display {
