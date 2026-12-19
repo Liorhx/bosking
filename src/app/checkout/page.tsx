@@ -106,6 +106,7 @@ export default function CheckoutPage() {
           items: items.map((i) => ({
             productId: i.productId,
             variantId: i.variantId,
+            slug: i.slug,
             quantity: i.quantity,
             selectedScents: i.sizeMl,
           })),

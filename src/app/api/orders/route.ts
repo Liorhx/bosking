@@ -4,7 +4,7 @@ import {
   FREE_SHIPPING_THRESHOLD_INR,
   STANDARD_SHIPPING_FEE_INR,
 } from "@/lib/constants";
-import { createLocalOrder } from "@/lib/demo-store";
+import { createLocalOrder, getLocalProducts } from "@/lib/demo-store";
 import {
   isRazorpayConfigured,
   isSupabaseAdminConfigured,
@@ -16,9 +16,18 @@ import type { Order, OrderItem, PaymentMethod, ShippingAddress } from "@/types";
 interface CheckoutItemInput {
   productId: string;
   variantId: string;
+  slug?: string;
   quantity: number;
   selectedScents?: string;
 }
+
+const FALLBACK_SLUG_MAP: Record<string, string> = {
+  "prod-boskin-sniper": "boskin-sniper",
+  "prod-boskin-phantom": "boskin-phantom",
+  "prod-boskin-venom": "boskin-venom",
+  "prod-boskin-royal": "boskin-royal",
+  "prod-boskin-trio": "boskin-trio-collection",
+};
 
 interface CheckoutPayload {
   customerName: string;
@@ -126,13 +135,27 @@ export async function POST(request: Request) {
 
     // Recompute authoritative prices from server catalog
     const catalog = await getCatalogProducts();
+    const localCatalog = getLocalProducts();
     const resolvedItems: OrderItem[] = [];
     let subtotal = 0;
 
     for (const item of body.items) {
       const qty = Math.max(1, Math.min(20, Math.floor(item.quantity || 1)));
-      const product = catalog.find((p) => p.id === item.productId);
-      const variant = product?.variants.find((v) => v.id === item.variantId);
+      const fallbackSlug =
+        item.slug?.trim() || FALLBACK_SLUG_MAP[item.productId] || "";
+
+      const product =
+        catalog.find((p) => p.id === item.productId) ||
+        (fallbackSlug
+          ? catalog.find((p) => p.slug === fallbackSlug) ||
+            localCatalog.find((p) => p.slug === fallbackSlug)
+          : undefined);
+
+      const variant =
+        product?.variants.find((v) => v.id === item.variantId) ||
+        product?.variants.find((v) => v.size_ml === item.selectedScents) ||
+        product?.variants[0];
+
       if (!product || !variant) {
         return NextResponse.json(
           { error: "One or more items in your bag are no longer available." },

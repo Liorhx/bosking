@@ -344,6 +344,10 @@ on conflict (slug) do update
       concentration = excluded.concentration,
       description = excluded.description;
 
+-- Remove legacy 100ml SKUs if re-running over an older seed
+delete from public.product_variants
+where sku in ('BSK-SN-100', 'BSK-PH-100', 'BSK-VN-100', 'BSK-RY-100', 'BSK-TRIO-300');
+
 -- Variants for seeded products
 insert into public.product_variants (product_id, size_ml, sku, price_inr, compare_at_inr, stock)
 select p.id, v.size_ml, v.sku, v.price_inr, v.compare_at_inr, v.stock
