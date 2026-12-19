@@ -93,7 +93,7 @@ export function Navbar() {
             href="/#trio-collection"
             className="transition hover:text-[#ead09a]"
           >
-            3-Pack ₹1,899
+            Build 3-Pack
           </Link>
           <Link
             href="/bulk-order"
@@ -199,7 +199,7 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className="py-1 hover:text-[#ead09a]"
               >
-                Pick Any 3 · ₹1,899
+                Build 3-Pack
               </Link>
               <Link
                 href="/bulk-order"

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { fetchGooglePhoneNumber } from "@/lib/google-people";
 import { syncUserProfile } from "@/lib/profile-sync";
 
 export async function GET(request: NextRequest) {
@@ -45,7 +46,10 @@ export async function GET(request: NextRequest) {
   }
 
   if (data.user) {
-    await syncUserProfile(data.user);
+    const googlePhone = await fetchGooglePhoneNumber(
+      data.session?.provider_token
+    );
+    await syncUserProfile(data.user, googlePhone);
   }
 
   return response;

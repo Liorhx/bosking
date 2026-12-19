@@ -117,7 +117,11 @@ export function AccountClient({
       {/* Saved Contact Phone Card */}
       <form
         onSubmit={handleSavePhone}
-        className="mt-6 flex flex-col justify-between gap-3 rounded-2xl border border-[#2a241d] bg-[#141210] p-4 sm:flex-row sm:items-center"
+        className={`mt-6 flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center ${
+          phoneInput.trim()
+            ? "border-[#2a241d] bg-[#141210]"
+            : "border-[#c8a46b]/60 bg-[#1a150f]"
+        }`}
       >
         <div className="flex items-center gap-2.5">
           <Phone className="h-4 w-4 shrink-0 text-[#c8a46b]" />
@@ -126,7 +130,9 @@ export function AccountClient({
               Delivery Phone Number
             </p>
             <p className="text-[11px] text-[#a69984]">
-              Saved to your profile for faster checkout &amp; order tracking.
+              {phoneInput.trim()
+                ? "Saved to your profile for faster checkout & order tracking."
+                : "Google did not share a phone number for this account. Save your mobile number once for checkout & order updates."}
             </p>
           </div>
         </div>

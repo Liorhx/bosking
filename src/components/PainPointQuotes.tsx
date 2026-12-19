@@ -5,15 +5,15 @@ import { CheckCircle2 } from "lucide-react";
 const HIGHLIGHTS = [
   {
     title: "30%–40% Pure Oil",
-    sub: "Lasts 10–16 hours on skin",
+    sub: "Hold strong presence for 12+ hours",
   },
   {
-    title: "Any 3 for ₹1899",
-    sub: "Free shipping on all 3-packs",
+    title: "Build Your 3-Pack",
+    sub: "Pick any 3 signature scents",
   },
   {
-    title: "Bulk & Gifting",
-    sub: "Custom orders & live tracking",
+    title: "Express Pan-India Dispatch",
+    sub: "Live tracking to your doorstep",
   },
 ];
 

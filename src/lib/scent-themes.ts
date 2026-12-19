@@ -6,6 +6,8 @@ export interface ScentTheme {
   glowBg: string;
   heroBg: string;
   moodLabel: string;
+  auraTag: string;
+  auraLine: string;
   editorialImage: string;
 }
 
@@ -19,6 +21,8 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     heroBg:
       "radial-gradient(circle at 65% 35%, rgba(62, 44, 21, 0.85) 0%, #0b0a09 68%)",
     moodLabel: "Smoked Oud · Tactical Amber",
+    auraTag: "Silent Dominance",
+    auraLine: "Walk in silent. Own the entire room.",
     editorialImage: "/editorial/brass-tray-pipette.jpg",
   },
   "boskin-phantom": {
@@ -30,6 +34,8 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     heroBg:
       "radial-gradient(circle at 65% 35%, rgba(22, 42, 62, 0.9) 0%, #090b0e 68%)",
     moodLabel: "Moonlit Silver · Crisp Iris",
+    auraTag: "Cold Mystery",
+    auraLine: "Cool presence. Impossible to ignore.",
     editorialImage: "/editorial/ingredients-flatlay.jpg",
   },
   "boskin-venom": {
@@ -41,6 +47,8 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     heroBg:
       "radial-gradient(circle at 65% 35%, rgba(14, 54, 40, 0.9) 0%, #070b09 68%)",
     moodLabel: "Emerald Noir · Spiced Leather",
+    auraTag: "Fearless Edge",
+    auraLine: "Dark spice that leaves a mark.",
     editorialImage: "/editorial/long-lasting-splash.jpg",
   },
   "boskin-royal": {
@@ -52,6 +60,8 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     heroBg:
       "radial-gradient(circle at 65% 35%, rgba(68, 17, 30, 0.9) 0%, #0b0708 68%)",
     moodLabel: "Imperial Rose · Molten Oud",
+    auraTag: "Crown Energy",
+    auraLine: "Command respect without saying a word.",
     editorialImage: "/editorial/oud-smoke-rose.jpg",
   },
   "boskin-trio-collection": {
@@ -62,7 +72,9 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     glowBg: "rgba(200, 164, 107, 0.24)",
     heroBg:
       "radial-gradient(circle at 65% 35%, rgba(62, 44, 21, 0.85) 0%, #0b0a09 68%)",
-    moodLabel: "Pick Any 3 of 4 · ₹1899",
+    moodLabel: "Pick Any 3 of 4 · Signature Trio",
+    auraTag: "Signature Trio",
+    auraLine: "Three distinct moods. Unmatched presence.",
     editorialImage: "/editorial/ingredients-flatlay.jpg",
   },
 };

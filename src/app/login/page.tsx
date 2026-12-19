@@ -37,6 +37,8 @@ function LoginContent() {
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback?next=/account`,
+        scopes:
+          "openid email profile https://www.googleapis.com/auth/user.phonenumbers.read",
       },
     });
 

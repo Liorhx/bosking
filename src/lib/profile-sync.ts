@@ -3,7 +3,10 @@ import { isAdminEmail, isSupabaseAdminConfigured } from "@/lib/env";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import type { ShippingAddress } from "@/types";
 
-export async function syncUserProfile(user: User) {
+export async function syncUserProfile(
+  user: User,
+  extraPhone?: string | null
+) {
   if (!isSupabaseAdminConfigured()) return null;
   const admin = createAdminSupabase();
   if (!admin) return null;
@@ -22,6 +25,7 @@ export async function syncUserProfile(user: User) {
       (meta.phone as string) ||
       (meta.phone_number as string) ||
       "")?.trim() || null;
+  const cleanExtraPhone = extraPhone?.trim() || null;
 
   const { data: existing } = await admin
     .from("profiles")
@@ -29,6 +33,7 @@ export async function syncUserProfile(user: User) {
     .eq("id", user.id)
     .maybeSingle();
 
+  const resolvedPhone = existing?.phone || cleanExtraPhone || metaPhone;
   const role =
     existing?.role === "admin" || isAdminEmail(email) ? "admin" : "customer";
 
@@ -41,7 +46,7 @@ export async function syncUserProfile(user: User) {
         id: user.id,
         email,
         full_name: existing?.full_name || metaName,
-        phone: existing?.phone || metaPhone,
+        phone: resolvedPhone,
         avatar_url: metaAvatar || existing?.avatar_url || null,
         role,
         last_login_at: nowIso,
@@ -51,6 +56,19 @@ export async function syncUserProfile(user: User) {
     )
     .select("full_name, phone, avatar_url, role, default_address")
     .maybeSingle();
+
+  if (resolvedPhone && meta.phone !== resolvedPhone) {
+    try {
+      await admin.auth.admin.updateUserById(user.id, {
+        user_metadata: {
+          ...meta,
+          phone: resolvedPhone,
+        },
+      });
+    } catch {
+      // Non-blocking: public.profiles remains the primary contact store
+    }
+  }
 
   if (upsertError) {
     // Fallback for older profiles schema before running updated schema.sql
@@ -99,6 +117,28 @@ export async function updateProfileContact(params: {
     .eq("id", params.userId)
     .select("full_name, phone, avatar_url, role, default_address")
     .maybeSingle();
+
+  if (params.phone?.trim()) {
+    try {
+      const { data: authData } = await admin.auth.admin.getUserById(
+        params.userId
+      );
+      if (authData.user) {
+        const currentMeta = (authData.user.user_metadata || {}) as Record<
+          string,
+          unknown
+        >;
+        await admin.auth.admin.updateUserById(params.userId, {
+          user_metadata: {
+            ...currentMeta,
+            phone: params.phone.trim(),
+          },
+        });
+      }
+    } catch {
+      // Non-blocking
+    }
+  }
 
   return data;
 }
