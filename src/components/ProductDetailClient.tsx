@@ -130,78 +130,87 @@ export function ProductDetailClient({ product }: { product: Product }) {
         </div>
 
         {/* Quantity & Add */}
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <div className="flex items-center rounded-full border border-[#2a241d] bg-[#141210] px-2">
-            <button
-              type="button"
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
-              className="px-3 py-2 text-base text-[#a69984] hover:text-white"
-            >
-              -
-            </button>
-            <span className="min-w-8 text-center text-sm font-medium">
-              {qty}
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center justify-between gap-3 sm:justify-start">
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#a69984] sm:hidden">
+              Quantity
             </span>
-            <button
-              type="button"
-              onClick={() => setQty((q) => Math.min(10, q + 1))}
-              className="px-3 py-2 text-base text-[#a69984] hover:text-white"
-            >
-              +
-            </button>
+            <div className="flex w-fit items-center rounded-full border border-[#2a241d] bg-[#141210] px-1.5">
+              <button
+                type="button"
+                aria-label="Decrease quantity"
+                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                className="px-3 py-2 text-base text-[#a69984] hover:text-white"
+              >
+                -
+              </button>
+              <span className="min-w-8 text-center text-sm font-medium">
+                {qty}
+              </span>
+              <button
+                type="button"
+                aria-label="Increase quantity"
+                onClick={() => setQty((q) => Math.min(10, q + 1))}
+                className="px-3 py-2 text-base text-[#a69984] hover:text-white"
+              >
+                +
+              </button>
+            </div>
           </div>
 
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() =>
-              addItem(
-                {
-                  productId: product.id,
-                  variantId: activeVariant.id,
-                  slug: product.slug,
-                  name: product.name,
-                  sizeMl: activeVariant.size_ml,
-                  priceInr: activeVariant.price_inr,
-                  imageUrl: product.image_url,
-                },
-                qty,
-                true
-              )
-            }
-            style={{ borderColor: theme.borderHex, color: theme.lightHex }}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full border bg-[#0b0a09] px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] transition hover:bg-white/5"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            Add to Bag
-          </motion.button>
+          <div className="grid flex-1 grid-cols-2 gap-2.5">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={() =>
+                addItem(
+                  {
+                    productId: product.id,
+                    variantId: activeVariant.id,
+                    slug: product.slug,
+                    name: product.name,
+                    sizeMl: activeVariant.size_ml,
+                    priceInr: activeVariant.price_inr,
+                    imageUrl: product.image_url,
+                  },
+                  qty,
+                  true
+                )
+              }
+              style={{ borderColor: theme.borderHex, color: theme.lightHex }}
+              className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border bg-[#0b0a09] px-3 py-3 text-[11px] font-bold uppercase tracking-[0.12em] transition hover:bg-white/5 sm:px-5 sm:text-xs sm:tracking-[0.16em]"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+              <span>Add to Bag</span>
+            </motion.button>
 
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => {
-              addItem(
-                {
-                  productId: product.id,
-                  variantId: activeVariant.id,
-                  slug: product.slug,
-                  name: product.name,
-                  sizeMl: activeVariant.size_ml,
-                  priceInr: activeVariant.price_inr,
-                  imageUrl: product.image_url,
-                },
-                qty,
-                false
-              );
-              router.push("/checkout");
-            }}
-            style={{ backgroundColor: theme.accentHex }}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] text-[#0b0a09] shadow-lg transition hover:brightness-110"
-          >
-            Buy Now
-          </motion.button>
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => {
+                addItem(
+                  {
+                    productId: product.id,
+                    variantId: activeVariant.id,
+                    slug: product.slug,
+                    name: product.name,
+                    sizeMl: activeVariant.size_ml,
+                    priceInr: activeVariant.price_inr,
+                    imageUrl: product.image_url,
+                  },
+                  qty,
+                  false
+                );
+                router.push("/checkout");
+              }}
+              style={{ backgroundColor: theme.accentHex }}
+              className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0b0a09] shadow-lg transition hover:brightness-110 sm:px-5 sm:text-xs sm:tracking-[0.16em]"
+            >
+              Buy Now
+            </motion.button>
+          </div>
         </div>
 
         {/* Olfactory Notes Pyramid + Ingredient Visual */}
