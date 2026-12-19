@@ -31,10 +31,10 @@ const INITIAL_PRODUCTS: Product[] = [
       {
         id: "var-sn-100",
         product_id: "prod-boskin-sniper",
-        size_ml: "100ml",
+        size_ml: "50ml",
         sku: "BSK-SN-100",
-        price_inr: 699,
-        compare_at_inr: 4999,
+        price_inr: 799,
+        compare_at_inr: 1999,
         stock: 65,
       },
     ],
@@ -60,10 +60,10 @@ const INITIAL_PRODUCTS: Product[] = [
       {
         id: "var-ph-100",
         product_id: "prod-boskin-phantom",
-        size_ml: "100ml",
+        size_ml: "50ml",
         sku: "BSK-PH-100",
-        price_inr: 699,
-        compare_at_inr: 4999,
+        price_inr: 799,
+        compare_at_inr: 1999,
         stock: 52,
       },
     ],
@@ -89,10 +89,10 @@ const INITIAL_PRODUCTS: Product[] = [
       {
         id: "var-vn-100",
         product_id: "prod-boskin-venom",
-        size_ml: "100ml",
+        size_ml: "50ml",
         sku: "BSK-VN-100",
-        price_inr: 699,
-        compare_at_inr: 4999,
+        price_inr: 799,
+        compare_at_inr: 1999,
         stock: 44,
       },
     ],
@@ -118,10 +118,10 @@ const INITIAL_PRODUCTS: Product[] = [
       {
         id: "var-ry-100",
         product_id: "prod-boskin-royal",
-        size_ml: "100ml",
+        size_ml: "50ml",
         sku: "BSK-RY-100",
-        price_inr: 699,
-        compare_at_inr: 4999,
+        price_inr: 799,
+        compare_at_inr: 1999,
         stock: 36,
       },
     ],
@@ -130,11 +130,11 @@ const INITIAL_PRODUCTS: Product[] = [
     id: "prod-boskin-trio",
     slug: "boskin-trio-collection",
     name: "Boskin Trio Collection",
-    subtitle: "Pick Any 3 Perfumes Among 4 · 3 × 100ml",
+    subtitle: "Pick Any 3 Perfumes Among 4 · 3 × 50ml",
     category: "Collection Bundle",
-    concentration: "3 Full 100ml Bottles",
+    concentration: "3 Full 50ml Bottles",
     description:
-      "Curate your own signature wardrobe. Choose any 3 full-size 100ml bottles from Sniper, Phantom, Venom, and Royal at one limited-time bundle price with free shipping.",
+      "Curate your own signature wardrobe. Choose any 3 full-size 50ml bottles from Sniper, Phantom, Venom, and Royal at one limited-time bundle price with free shipping.",
     top_notes: ["Any 3 of 4 Scents", "Sniper · Phantom"],
     heart_notes: ["Venom · Royal", "25%–30% Pure Oil"],
     base_notes: ["Free Express Shipping", "Luxury Gift Box"],
@@ -147,10 +147,10 @@ const INITIAL_PRODUCTS: Product[] = [
       {
         id: "var-trio-3x100",
         product_id: "prod-boskin-trio",
-        size_ml: "3 × 100ml",
+        size_ml: "3 × 50ml",
         sku: "BSK-TRIO-300",
-        price_inr: 1499,
-        compare_at_inr: 15999,
+        price_inr: 1899,
+        compare_at_inr: 5997,
         stock: 100,
       },
     ],
@@ -174,9 +174,9 @@ const INITIAL_ORDERS: Order[] = [
     },
     payment_method: "razorpay",
     payment_status: "paid",
-    subtotal_inr: 1499,
+    subtotal_inr: 1899,
     shipping_inr: 0,
-    total_inr: 1499,
+    total_inr: 1899,
     tracking_status: "shipped",
     courier_name: "Delhivery Surface",
     tracking_number: "DLV984512008",
@@ -188,9 +188,9 @@ const INITIAL_ORDERS: Order[] = [
         product_id: "prod-boskin-trio",
         variant_id: "var-trio-3x100",
         product_name: "Boskin Trio Collection",
-        size_ml: "3 × 100ml (Sniper, Venom, Royal)",
+        size_ml: "3 × 50ml (Sniper, Venom, Royal)",
         quantity: 1,
-        unit_price_inr: 1499,
+        unit_price_inr: 1899,
       },
     ],
     events: [
@@ -235,7 +235,7 @@ const INITIAL_BATCHES: ProductBatch[] = [
     id: "batch-1",
     batch_code: "BSK-2026-SN01",
     product_name: "Boskin Sniper (Pour Homme)",
-    size_ml: "100ml",
+    size_ml: "50ml",
     manufactured_date: "2026-12-01",
     expiry_date: "2029-11-30",
     origin: "Mumbai, India",
@@ -245,7 +245,7 @@ const INITIAL_BATCHES: ProductBatch[] = [
     id: "batch-2",
     batch_code: "BSK-2026-PH02",
     product_name: "Boskin Phantom",
-    size_ml: "100ml",
+    size_ml: "50ml",
     manufactured_date: "2026-12-05",
     expiry_date: "2029-12-04",
     origin: "Mumbai, India",
@@ -255,7 +255,7 @@ const INITIAL_BATCHES: ProductBatch[] = [
     id: "batch-3",
     batch_code: "BSK-2026-VN03",
     product_name: "Boskin Venom",
-    size_ml: "100ml",
+    size_ml: "50ml",
     manufactured_date: "2026-12-08",
     expiry_date: "2029-12-07",
     origin: "Mumbai, India",
@@ -265,7 +265,7 @@ const INITIAL_BATCHES: ProductBatch[] = [
     id: "batch-4",
     batch_code: "BSK-2026-RY04",
     product_name: "Boskin Royal",
-    size_ml: "100ml",
+    size_ml: "50ml",
     manufactured_date: "2026-12-10",
     expiry_date: "2029-12-09",
     origin: "Mumbai, India",
@@ -341,6 +341,20 @@ export function getLocalOrderByLookup(
     return null;
   }
   return order;
+}
+
+export function getLocalOrdersByContact(contact: string): Order[] {
+  const trimmed = contact.trim().toLowerCase();
+  const digits = trimmed.replace(/\D/g, "");
+  return readLocalStore().orders.filter((o) => {
+    if (trimmed.includes("@")) {
+      return o.customer_email.toLowerCase() === trimmed;
+    }
+    if (digits.length >= 10) {
+      return o.customer_phone.replace(/\D/g, "").slice(-10) === digits.slice(-10);
+    }
+    return false;
+  });
 }
 
 export function createLocalOrder(order: Order): Order {

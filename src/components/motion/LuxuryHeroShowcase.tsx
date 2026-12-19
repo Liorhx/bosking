@@ -106,7 +106,7 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
                   className="rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] sm:text-[11px]"
                 >
                   <span style={{ color: theme.lightHex }}>
-                    100ML · ₹699 LAUNCH
+                    50ML · ₹799 LAUNCH
                   </span>
                 </LivingShimmerPill>
 

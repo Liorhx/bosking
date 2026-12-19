@@ -33,7 +33,11 @@ export async function getCurrentUserSummary(): Promise<AuthUserSummary | null> {
       (user.user_metadata?.full_name as string) ||
       (user.user_metadata?.name as string) ||
       email.split("@")[0] ||
-      "Bosking Member",
+      "Boskin Member",
+    avatarUrl:
+      (user.user_metadata?.avatar_url as string) ||
+      (user.user_metadata?.picture as string) ||
+      null,
     role: profile?.role === "admin" || isEnvAdmin ? "admin" : "customer",
     defaultAddress: profile?.default_address ?? null,
     isDemo: false,

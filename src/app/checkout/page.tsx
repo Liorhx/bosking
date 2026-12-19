@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
+  ChevronDown,
   CreditCard,
   Lock,
   Phone,
+  ShoppingBag,
 } from "lucide-react";
 import { getCartItemKey, useCart } from "@/components/CartProvider";
 import {
@@ -56,6 +58,7 @@ export default function CheckoutPage() {
   const paymentMethod: PaymentMethod = "razorpay";
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [showMobileSummary, setShowMobileSummary] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -216,11 +219,57 @@ export default function CheckoutPage() {
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-5 border-b border-[#2a241d] pb-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
-          Secure Checkout
+          Razorpay Express Checkout
         </p>
-        <h1 className="mt-1 font-display text-3xl text-[#f5efe6] sm:text-4xl">
+        <h1 className="mt-1 font-display text-3xl font-bold uppercase text-[#f5efe6] sm:text-4xl">
           Shipping &amp; Payment
         </h1>
+      </div>
+
+      {/* Mobile Collapsible Order Summary (like Shopify / D2C Express Checkout) */}
+      <div className="mb-5 overflow-hidden rounded-2xl border border-[#2a241d] bg-[#141210] lg:hidden">
+        <button
+          type="button"
+          onClick={() => setShowMobileSummary((v) => !v)}
+          className="flex w-full items-center justify-between px-4 py-3 text-xs font-semibold text-[#ead09a]"
+        >
+          <span className="flex items-center gap-2">
+            <ShoppingBag className="h-4 w-4" />
+            {showMobileSummary ? "Hide Order Summary" : "Show Order Summary"} (
+            {items.reduce((s, i) => s + i.quantity, 0)})
+          </span>
+          <span className="flex items-center gap-1.5 text-sm font-bold">
+            {formatINR(totalInr)}
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${
+                showMobileSummary ? "rotate-180" : ""
+              }`}
+            />
+          </span>
+        </button>
+        {showMobileSummary && (
+          <div className="border-t border-[#2a241d] px-4 py-3 text-xs">
+            <ul className="space-y-2">
+              {items.map((item) => (
+                <li
+                  key={getCartItemKey(item)}
+                  className="flex justify-between text-[#e6dccb]"
+                >
+                  <span>
+                    {item.name} ({item.sizeMl}) × {item.quantity}
+                  </span>
+                  <span className="font-semibold text-[#ead09a]">
+                    {formatINR(item.priceInr * item.quantity)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2.5 flex justify-between border-t border-[#2a241d] pt-2 text-[#a69984]">
+              <span>Shipping</span>
+              <span>{shippingFee === 0 ? "Free" : formatINR(shippingFee)}</span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
@@ -239,8 +288,7 @@ export default function CheckoutPage() {
               1. Contact &amp; Delivery Phone
             </h2>
             <p className="mt-1 text-xs text-[#a69984]">
-              We only collect your mobile number here at checkout for courier
-              delivery &amp; automatic Razorpay/Cashfree OTP verification.
+              Used for courier delivery updates and Razorpay OTP verification.
             </p>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">

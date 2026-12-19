@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, Package, Shield, User } from "lucide-react";
+import { UserAvatar } from "@/components/UserAvatar";
 import { formatINR } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import type { AuthUserSummary, Order } from "@/types";
@@ -49,11 +50,19 @@ export function AccountClient({
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-9">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2a241d] pb-5">
-        <div>
-          <h1 className="font-display text-3xl font-bold uppercase text-[#f5efe6]">
-            {initialUser.fullName}
-          </h1>
-          <p className="mt-0.5 text-xs text-[#a69984]">{initialUser.email}</p>
+        <div className="flex items-center gap-3.5">
+          <UserAvatar
+            avatarUrl={initialUser.avatarUrl}
+            fullName={initialUser.fullName}
+            email={initialUser.email}
+            size="lg"
+          />
+          <div>
+            <h1 className="font-display text-2xl font-bold uppercase text-[#f5efe6] sm:text-3xl">
+              {initialUser.fullName}
+            </h1>
+            <p className="mt-0.5 text-xs text-[#a69984]">{initialUser.email}</p>
+          </div>
         </div>
 
         <div className="flex items-center gap-3">

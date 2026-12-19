@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Clock, Crown, ShieldCheck, ShoppingBag } from "lucide-react";
@@ -11,6 +12,7 @@ import { getScentTheme } from "@/lib/scent-themes";
 import type { Product } from "@/types";
 
 export function ProductDetailClient({ product }: { product: Product }) {
+  const router = useRouter();
   const { addItem } = useCart();
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [qty, setQty] = useState(1);
@@ -167,14 +169,41 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   priceInr: activeVariant.price_inr,
                   imageUrl: product.image_url,
                 },
-                qty
+                qty,
+                true
               )
             }
-            style={{ backgroundColor: theme.accentHex }}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#0b0a09] shadow-lg transition hover:brightness-110"
+            style={{ borderColor: theme.borderHex, color: theme.lightHex }}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full border bg-[#0b0a09] px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] transition hover:bg-white/5"
           >
             <ShoppingBag className="h-4 w-4" />
             Add to Bag
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.96 }}
+            onClick={() => {
+              addItem(
+                {
+                  productId: product.id,
+                  variantId: activeVariant.id,
+                  slug: product.slug,
+                  name: product.name,
+                  sizeMl: activeVariant.size_ml,
+                  priceInr: activeVariant.price_inr,
+                  imageUrl: product.image_url,
+                },
+                qty,
+                false
+              );
+              router.push("/checkout");
+            }}
+            style={{ backgroundColor: theme.accentHex }}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] text-[#0b0a09] shadow-lg transition hover:brightness-110"
+          >
+            Buy Now
           </motion.button>
         </div>
 

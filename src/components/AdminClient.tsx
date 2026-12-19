@@ -32,7 +32,7 @@ export function AdminClient({
   const [prodName, setProdName] = useState("");
   const [prodSubtitle, setProdSubtitle] = useState("");
   const [prodCategory, setProdCategory] = useState("Smoked Oud & Spice");
-  const [prodSize, setProdSize] = useState("100ml");
+  const [prodSize, setProdSize] = useState("50ml");
   const [prodPrice, setProdPrice] = useState("2999");
   const [prodStock, setProdStock] = useState("40");
   const [prodTopNotes, setProdTopNotes] = useState("Bergamot, Saffron");
@@ -432,7 +432,7 @@ export function AdminClient({
                   required
                   value={prodSize}
                   onChange={(e) => setProdSize(e.target.value)}
-                  placeholder="100ml"
+                  placeholder="50ml"
                   className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3 py-2.5 text-sm text-[#f5efe6]"
                 />
               </div>

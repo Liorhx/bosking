@@ -15,7 +15,11 @@ interface CartContextValue {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (item: Omit<CartItem, "quantity">, qty?: number) => void;
+  addItem: (
+    item: Omit<CartItem, "quantity">,
+    qty?: number,
+    openDrawer?: boolean
+  ) => void;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
   clearCart: () => void;
@@ -67,7 +71,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const closeCart = useCallback(() => setIsOpen(false), []);
 
   const addItem = useCallback(
-    (item: Omit<CartItem, "quantity">, qty = 1) => {
+    (item: Omit<CartItem, "quantity">, qty = 1, openDrawer = true) => {
       const targetKey = getCartItemKey(item);
       setItems((prev) => {
         const existing = prev.find((i) => getCartItemKey(i) === targetKey);
@@ -80,7 +84,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
         return [...prev, { ...item, cartKey: targetKey, quantity: qty }];
       });
-      setIsOpen(true);
+      if (openDrawer) {
+        setIsOpen(true);
+      }
     },
     []
   );

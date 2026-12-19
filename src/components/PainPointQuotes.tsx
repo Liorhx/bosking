@@ -8,7 +8,7 @@ const HIGHLIGHTS = [
     sub: "Lasts 10–16 hours on skin",
   },
   {
-    title: "Any 3 for ₹1,499",
+    title: "Any 3 for ₹1899",
     sub: "Free shipping on all 3-packs",
   },
   {

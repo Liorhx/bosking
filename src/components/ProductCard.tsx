@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
@@ -17,11 +18,22 @@ export function ProductCard({
   product: Product;
   index?: number;
 }) {
+  const router = useRouter();
   const { addItem } = useCart();
   const activeVariant = product.variants?.[0];
   const theme = getScentTheme(product.slug);
 
   if (!activeVariant) return null;
+
+  const cartPayload = {
+    productId: product.id,
+    variantId: activeVariant.id,
+    slug: product.slug,
+    name: product.name,
+    sizeMl: activeVariant.size_ml,
+    priceInr: activeVariant.price_inr,
+    imageUrl: product.image_url,
+  };
 
   return (
     <motion.div
@@ -65,41 +77,43 @@ export function ProductCard({
               {product.subtitle}
             </p>
 
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-              <div className="flex items-baseline gap-1.5">
-                <span
-                  style={{ color: theme.lightHex }}
-                  className="text-sm font-bold sm:text-lg"
-                >
-                  {formatINR(activeVariant.price_inr)}
+            <div className="mt-2.5 flex items-baseline gap-1.5">
+              <span
+                style={{ color: theme.lightHex }}
+                className="text-sm font-bold sm:text-lg"
+              >
+                {formatINR(activeVariant.price_inr)}
+              </span>
+              {activeVariant.compare_at_inr && (
+                <span className="text-[11px] text-[#7c705f] line-through sm:text-xs">
+                  {formatINR(activeVariant.compare_at_inr)}
                 </span>
-                {activeVariant.compare_at_inr && (
-                  <span className="text-[11px] text-[#7c705f] line-through sm:text-xs">
-                    {formatINR(activeVariant.compare_at_inr)}
-                  </span>
-                )}
-              </div>
+              )}
+            </div>
+
+            <div className="mt-auto grid grid-cols-2 gap-1.5 pt-3 sm:gap-2">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => addItem(cartPayload)}
+                style={{ borderColor: theme.borderHex, color: theme.lightHex }}
+                className="flex items-center justify-center gap-1 rounded-full border bg-[#0b0a09]/80 px-2 py-2 text-[10px] font-semibold uppercase tracking-wider transition hover:bg-white/5 sm:text-xs"
+              >
+                <ShoppingBag className="h-3 w-3 shrink-0" />
+                <span>Add</span>
+              </motion.button>
 
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.94 }}
-                onClick={() =>
-                  addItem({
-                    productId: product.id,
-                    variantId: activeVariant.id,
-                    slug: product.slug,
-                    name: product.name,
-                    sizeMl: activeVariant.size_ml,
-                    priceInr: activeVariant.price_inr,
-                    imageUrl: product.image_url,
-                  })
-                }
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  addItem(cartPayload, 1, false);
+                  router.push("/checkout");
+                }}
                 style={{ backgroundColor: theme.accentHex }}
-                className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0b0a09] transition hover:brightness-110 sm:px-4 sm:py-2 sm:text-xs"
+                className="rounded-full px-2 py-2 text-[10px] font-bold uppercase tracking-wider text-[#0b0a09] transition hover:brightness-110 sm:text-xs"
               >
-                <ShoppingBag className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                <span>Add</span>
+                Buy Now
               </motion.button>
             </div>
           </div>

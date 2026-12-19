@@ -1,6 +1,7 @@
 import {
   getLocalOrderByLookup,
   getLocalOrders,
+  getLocalOrdersByContact,
   getLocalProductBySlug,
   getLocalProducts,
   verifyLocalBatch,
@@ -97,6 +98,40 @@ export async function lookupOrderForTracking(
   if (error || !data) return null;
 
   return data as Order;
+}
+
+export async function lookupOrdersByContact(
+  contact: string
+): Promise<Order[]> {
+  const trimmed = contact.trim();
+  if (!trimmed) return [];
+
+  if (!isSupabaseAdminConfigured()) {
+    return getLocalOrdersByContact(trimmed);
+  }
+
+  const admin = createAdminSupabase();
+  if (!admin) return getLocalOrdersByContact(trimmed);
+
+  const digits = trimmed.replace(/\D/g, "");
+  let query = admin
+    .from("orders")
+    .select("*, items:order_items(*), events:order_tracking_events(*)")
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  if (trimmed.includes("@")) {
+    query = query.ilike("customer_email", trimmed);
+  } else if (digits.length >= 10) {
+    query = query.ilike("customer_phone", `%${digits.slice(-10)}`);
+  } else {
+    return [];
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+
+  return data as Order[];
 }
 
 export async function verifyProductBatch(

@@ -62,7 +62,7 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     glowBg: "rgba(200, 164, 107, 0.24)",
     heroBg:
       "radial-gradient(circle at 65% 35%, rgba(62, 44, 21, 0.85) 0%, #0b0a09 68%)",
-    moodLabel: "Pick Any 3 of 4 · ₹1,499",
+    moodLabel: "Pick Any 3 of 4 · ₹1899",
     editorialImage: "/editorial/ingredients-flatlay.jpg",
   },
 };

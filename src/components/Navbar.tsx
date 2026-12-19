@@ -3,32 +3,74 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, PackageSearch, ShieldCheck, ShoppingBag, User, X } from "lucide-react";
+import {
+  Menu,
+  PackageSearch,
+  ShieldCheck,
+  ShoppingBag,
+  User,
+  X,
+} from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { OfferCountdownBar } from "@/components/OfferCountdownBar";
+import { UserAvatar } from "@/components/UserAvatar";
 import { createClient } from "@/lib/supabase/client";
+
+interface NavUser {
+  email: string;
+  fullName: string | null;
+  avatarUrl: string | null;
+}
+
+function extractNavUser(
+  user: {
+    email?: string | null;
+    user_metadata?: Record<string, unknown>;
+  } | null
+): NavUser | null {
+  if (!user) return null;
+  const meta = user.user_metadata || {};
+  return {
+    email: user.email || "",
+    fullName:
+      (meta.full_name as string) ||
+      (meta.name as string) ||
+      null,
+    avatarUrl:
+      (meta.avatar_url as string) ||
+      (meta.picture as string) ||
+      null,
+  };
+}
 
 export function Navbar() {
   const { totalItems, openCart } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [navUser, setNavUser] = useState<NavUser | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
     if (!supabase) return;
 
     supabase.auth.getUser().then(({ data }) => {
-      setUserEmail(data.user?.email ?? null);
+      setNavUser(extractNavUser(data.user));
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_e, session) => {
-      setUserEmail(session?.user?.email ?? null);
-    });
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_e, session) => {
+        setNavUser(extractNavUser(session?.user ?? null));
+      }
+    );
 
     return () => {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  const firstName =
+    navUser?.fullName?.trim().split(/\s+/)[0] ||
+    navUser?.email?.split("@")[0] ||
+    "Account";
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#2a241d] bg-[#0b0a09]/95 backdrop-blur-md">
@@ -46,8 +88,11 @@ export function Navbar() {
           <Link href="/#collection" className="transition hover:text-[#ead09a]">
             Perfumes
           </Link>
-          <Link href="/#trio-collection" className="transition hover:text-[#ead09a]">
-            3-Pack ₹1,499
+          <Link
+            href="/#trio-collection"
+            className="transition hover:text-[#ead09a]"
+          >
+            3-Pack ₹1,899
           </Link>
           <Link
             href="/track"
@@ -67,14 +112,32 @@ export function Navbar() {
 
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
-            href={userEmail ? "/account" : "/login"}
-            aria-label={userEmail ? "Account" : "Sign In"}
-            className="flex items-center gap-1.5 rounded-full border border-[#2a241d] bg-[#141210] px-2.5 py-1.5 text-xs font-medium text-[#ead09a] transition hover:border-[#c8a46b] sm:px-4 sm:py-2"
+            href={navUser ? "/account" : "/login"}
+            aria-label={navUser ? "My Account" : "Sign In"}
+            className={`flex items-center gap-2 rounded-full border border-[#2a241d] bg-[#141210] text-xs font-medium text-[#ead09a] transition hover:border-[#c8a46b] ${
+              navUser
+                ? "p-1 sm:py-1 sm:pr-3.5 sm:pl-1.5"
+                : "px-2.5 py-1.5 sm:px-4 sm:py-2"
+            }`}
           >
-            <User className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">
-              {userEmail ? "Account" : "Sign In"}
-            </span>
+            {navUser ? (
+              <>
+                <UserAvatar
+                  avatarUrl={navUser.avatarUrl}
+                  fullName={navUser.fullName}
+                  email={navUser.email}
+                  size="sm"
+                />
+                <span className="hidden max-w-24 truncate sm:inline">
+                  {firstName}
+                </span>
+              </>
+            ) : (
+              <>
+                <User className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Sign In</span>
+              </>
+            )}
           </Link>
 
           <motion.button
@@ -97,7 +160,11 @@ export function Navbar() {
             aria-label="Toggle menu"
             className="rounded-lg border border-[#2a241d] p-1.5 text-[#ead09a] md:hidden"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileOpen ? (
+              <X className="h-4 w-4" />
+            ) : (
+              <Menu className="h-4 w-4" />
+            )}
           </button>
         </div>
       </div>
@@ -124,7 +191,7 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className="py-1 hover:text-[#ead09a]"
               >
-                Pick Any 3 · ₹1,499
+                Pick Any 3 · ₹1,899
               </Link>
               <Link
                 href="/track"
@@ -134,11 +201,19 @@ export function Navbar() {
                 Track Order &amp; Verify Batch
               </Link>
               <Link
-                href={userEmail ? "/account" : "/login"}
+                href={navUser ? "/account" : "/login"}
                 onClick={() => setMobileOpen(false)}
-                className="py-1 hover:text-[#ead09a]"
+                className="flex items-center gap-2 py-1 hover:text-[#ead09a]"
               >
-                {userEmail ? "My Account" : "Sign In"}
+                {navUser && (
+                  <UserAvatar
+                    avatarUrl={navUser.avatarUrl}
+                    fullName={navUser.fullName}
+                    email={navUser.email}
+                    size="sm"
+                  />
+                )}
+                <span>{navUser ? `Account (${firstName})` : "Sign In"}</span>
               </Link>
             </div>
           </motion.div>

@@ -121,6 +121,7 @@ export interface AuthUserSummary {
   id: string;
   email: string;
   fullName: string;
+  avatarUrl?: string | null;
   role: "customer" | "admin";
   defaultAddress?: ShippingAddress | null;
   isDemo?: boolean;

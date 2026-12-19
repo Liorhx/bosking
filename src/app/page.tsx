@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { CatalogSection } from "@/components/CatalogSection";
 import { EditorialAtelierSection } from "@/components/EditorialAtelierSection";
 import { PainPointQuotes } from "@/components/PainPointQuotes";
+import { StoreFaqSection } from "@/components/StoreFaqSection";
 import { TrioBundleBuilder } from "@/components/TrioBundleBuilder";
 import { LuxuryHeroShowcase } from "@/components/motion/LuxuryHeroShowcase";
 import { FadeInUp } from "@/components/motion/MotionPrimitives";
@@ -41,11 +42,14 @@ export default async function HomePage({
       {/* Symmetrical 4-Perfume Themed Quad Grid */}
       <CatalogSection products={products} />
 
-      {/* Interactive 3-of-4 Collection Builder (₹1,499 vs ₹15,999) */}
+      {/* Interactive 3-of-4 Collection Builder (₹1,899 vs ₹5,997) */}
       <TrioBundleBuilder products={products} />
 
       {/* Editorial Raw-Ingredient Atelier Gallery */}
       <EditorialAtelierSection />
+
+      {/* Compact D2C FAQs */}
+      <StoreFaqSection />
 
       {/* Compact Track Order & Authenticity Banner */}
       <section className="border-t border-[#2a241d] bg-[#120f0c]">

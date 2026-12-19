@@ -72,10 +72,10 @@ export function OfferCountdownBar() {
         <span className="inline-flex items-center gap-1.5">
           <Timer className="h-3.5 w-3.5 text-[#c8a46b]" />
           <span>
-            15-Day Launch: Any 100ML ₹699{" "}
-            <span className="line-through opacity-70">₹4,999</span> · Any 3
-            Collection ₹1,499{" "}
-            <span className="line-through opacity-70">₹15,999</span>
+            15-Day Launch: Any 50ML ₹799{" "}
+            <span className="line-through opacity-70">₹1,999</span> · Any 3
+            Collection ₹1,899{" "}
+            <span className="line-through opacity-70">₹5,997</span>
           </span>
         </span>
         <span className="rounded-full border border-[#c8a46b]/50 bg-[#0b0a09]/80 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#fff2d4] sm:text-[11px]">

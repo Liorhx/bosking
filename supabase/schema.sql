@@ -301,10 +301,10 @@ values
   (
     'boskin-trio-collection',
     'Boskin Trio Collection',
-    'Pick Any 3 Perfumes Among 4 · 3 × 100ml',
+    'Pick Any 3 Perfumes Among 4 · 3 × 50ml',
     'Collection Bundle',
-    '3 Full 100ml Bottles',
-    'Curate your own signature wardrobe. Choose any 3 full-size 100ml bottles from Sniper, Phantom, Venom, and Royal at one limited-time bundle price with free shipping.',
+    '3 Full 50ml Bottles',
+    'Curate your own signature wardrobe. Choose any 3 full-size 50ml bottles from Sniper, Phantom, Venom, and Royal at one limited-time bundle price with free shipping.',
     array['Any 3 of 4 Scents', 'Sniper · Phantom'],
     array['Venom · Royal', '25%–30% Pure Oil'],
     array['Free Express Shipping', 'Luxury Gift Box'],
@@ -320,20 +320,23 @@ insert into public.product_variants (product_id, size_ml, sku, price_inr, compar
 select p.id, v.size_ml, v.sku, v.price_inr, v.compare_at_inr, v.stock
 from public.products p
 join (values
-  ('boskin-sniper', '100ml', 'BSK-SN-100', 699, 4999, 65),
-  ('boskin-phantom', '100ml', 'BSK-PH-100', 699, 4999, 52),
-  ('boskin-venom', '100ml', 'BSK-VN-100', 699, 4999, 44),
-  ('boskin-royal', '100ml', 'BSK-RY-100', 699, 4999, 36),
-  ('boskin-trio-collection', '3 × 100ml', 'BSK-TRIO-300', 1499, 15999, 100)
+  ('boskin-sniper', '50ml', 'BSK-SN-100', 799, 1999, 65),
+  ('boskin-phantom', '50ml', 'BSK-PH-100', 799, 1999, 52),
+  ('boskin-venom', '50ml', 'BSK-VN-100', 799, 1999, 44),
+  ('boskin-royal', '50ml', 'BSK-RY-100', 799, 1999, 36),
+  ('boskin-trio-collection', '3 × 50ml', 'BSK-TRIO-300', 1899, 5997, 100)
 ) as v(slug, size_ml, sku, price_inr, compare_at_inr, stock)
   on p.slug = v.slug
-on conflict (sku) do nothing;
+on conflict (sku) do update
+  set size_ml = excluded.size_ml,
+      price_inr = excluded.price_inr,
+      compare_at_inr = excluded.compare_at_inr;
 
 -- Sample authenticity batch codes
 insert into public.product_batches (batch_code, product_name, size_ml, manufactured_date, expiry_date, origin, is_authentic)
 values
-  ('BSK-2026-SN01', 'Boskin Sniper (Pour Homme)', '100ml', '2026-12-01', '2029-11-30', 'Mumbai, India', true),
-  ('BSK-2026-PH02', 'Boskin Phantom', '100ml', '2026-12-05', '2029-12-04', 'Mumbai, India', true),
-  ('BSK-2026-VN03', 'Boskin Venom', '100ml', '2026-12-08', '2029-12-07', 'Mumbai, India', true),
-  ('BSK-2026-RY04', 'Boskin Royal', '100ml', '2026-12-10', '2029-12-09', 'Mumbai, India', true)
+  ('BSK-2026-SN01', 'Boskin Sniper (Pour Homme)', '50ml', '2026-12-01', '2029-11-30', 'Mumbai, India', true),
+  ('BSK-2026-PH02', 'Boskin Phantom', '50ml', '2026-12-05', '2029-12-04', 'Mumbai, India', true),
+  ('BSK-2026-VN03', 'Boskin Venom', '50ml', '2026-12-08', '2029-12-07', 'Mumbai, India', true),
+  ('BSK-2026-RY04', 'Boskin Royal', '50ml', '2026-12-10', '2029-12-09', 'Mumbai, India', true)
 on conflict (batch_code) do nothing;

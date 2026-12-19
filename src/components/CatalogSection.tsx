@@ -25,7 +25,7 @@ export function CatalogSection({ products }: { products: Product[] }) {
             Our 4 Signature Scents
           </h2>
         </div>
-        <span className="text-xs font-medium text-[#a69984]">100ml Each</span>
+        <span className="text-xs font-medium text-[#a69984]">50ml Each</span>
       </FadeInUp>
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-5">
