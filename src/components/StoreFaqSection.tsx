@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react";
 const FAQS = [
   {
     q: "How long do Boskin fragrances last?",
-    a: "Each 50ml bottle contains 30%–40% pure perfume oil for 10–16 hours of skin longevity.",
+    a: "Each 50ml bottle contains 30%–40% pure perfume oil for 48–72 hours of skin longevity.",
   },
   {
     q: "What payment methods do you accept?",

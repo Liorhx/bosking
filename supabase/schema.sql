@@ -95,7 +95,7 @@ create table if not exists public.products (
   top_notes text[] not null default '{}',
   heart_notes text[] not null default '{}',
   base_notes text[] not null default '{}',
-  longevity text not null default '8–10 Hours',
+  longevity text not null default '48–72 Hours',
   occasion text not null default 'Evening & Signature',
   image_url text not null,
   is_featured boolean not null default false,
@@ -326,7 +326,7 @@ values
     array['Black Cardamom', 'Calabrian Bergamot', 'Pink Pepper'],
     array['Smoked Cedar', 'Clary Sage', 'Lavender'],
     array['Dark Vetiver', 'Leather Amber', 'Oud Wood'],
-    '10–12 Hours',
+    '48–72 Hours',
     'Signature, Evening & Nightlife',
     '/perfumes/bosking-sniper.jpg',
     true
@@ -341,7 +341,7 @@ values
     array['Iced Bergamot', 'Juniper Berry', 'Mint Leaf'],
     array['Silver Iris', 'Violet Leaf', 'Blue Lavender'],
     array['White Smoke', 'Driftwood', 'Ambroxan'],
-    '9–11 Hours',
+    '48–72 Hours',
     'Office, All-Day & Date Night',
     '/perfumes/boskin-phantom.svg',
     true
@@ -356,7 +356,7 @@ values
     array['Green Cardamom', 'Saffron Thread', 'Black Plum'],
     array['Black Orchid', 'Nutmeg', 'Cypriol'],
     array['Smoked Leather', 'Dark Patchouli', 'Tonka Bean'],
-    '11–14 Hours',
+    '48–72 Hours',
     'Night Out, Parties & Statement',
     '/perfumes/boskin-venom.svg',
     true
@@ -371,7 +371,7 @@ values
     array['Kashmiri Saffron', 'Pink Pepper', 'Mandarin'],
     array['Damask Rose', 'Aged Agarwood', 'Frankincense'],
     array['Molten Amber', 'Mysore Sandalwood', 'Royal Musk'],
-    '12–16 Hours',
+    '48–72 Hours',
     'Weddings, Festive & Signature',
     '/perfumes/boskin-royal.svg',
     true
@@ -386,7 +386,7 @@ values
     array['Any 3 of 4 Scents', 'Sniper · Phantom'],
     array['Venom · Royal', '30%–40% Pure Oil'],
     array['Tracked Pan-India Dispatch', 'Luxury Gift Box'],
-    '10–16 Hours Each',
+    '48–72 Hours Each',
     'Everyday & Gifting',
     '/editorial/ingredients-flatlay.jpg',
     true
@@ -396,6 +396,8 @@ on conflict (slug) do update
       subtitle = excluded.subtitle,
       concentration = excluded.concentration,
       description = excluded.description,
+      longevity = excluded.longevity,
+      image_url = excluded.image_url,
       base_notes = excluded.base_notes;
 
 -- Remove legacy 100ml SKUs if re-running over an older seed
@@ -407,10 +409,10 @@ insert into public.product_variants (product_id, size_ml, sku, price_inr, compar
 select p.id, v.size_ml, v.sku, v.price_inr, v.compare_at_inr, v.stock
 from public.products p
 join (values
-  ('boskin-sniper', '50ml', 'BSK-SN-50', 799, 1999, 65),
-  ('boskin-phantom', '50ml', 'BSK-PH-50', 799, 1999, 52),
-  ('boskin-venom', '50ml', 'BSK-VN-50', 799, 1999, 44),
-  ('boskin-royal', '50ml', 'BSK-RY-50', 799, 1999, 36),
+  ('boskin-sniper', '50ml', 'BSK-SN-50', 699, 1999, 65),
+  ('boskin-phantom', '50ml', 'BSK-PH-50', 699, 1999, 52),
+  ('boskin-venom', '50ml', 'BSK-VN-50', 699, 1999, 44),
+  ('boskin-royal', '50ml', 'BSK-RY-50', 699, 1999, 36),
   ('boskin-trio-collection', '3 × 50ml', 'BSK-TRIO-150', 1899, 5997, 100)
 ) as v(slug, size_ml, sku, price_inr, compare_at_inr, stock)
   on p.slug = v.slug

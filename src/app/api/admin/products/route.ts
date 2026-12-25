@@ -67,7 +67,7 @@ export async function POST(request: Request) {
         top_notes: splitNotes(body.topNotes || "Bergamot, Saffron"),
         heart_notes: splitNotes(body.heartNotes || "Rose, Agarwood"),
         base_notes: splitNotes(body.baseNotes || "Amber, Sandalwood"),
-        longevity: "8–10 Hours",
+        longevity: "48–72 Hours",
         occasion: "All Occasions",
         image_url: imageUrl,
         is_featured: true,

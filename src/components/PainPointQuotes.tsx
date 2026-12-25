@@ -5,7 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 const HIGHLIGHTS = [
   {
     title: "30%–40% Pure Oil",
-    sub: "Hold strong presence for 12+ hours",
+    sub: "Hold strong presence for 48–72 hours",
   },
   {
     title: "Build Your 3-Pack",
