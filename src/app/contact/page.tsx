@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Mail, MessageCircle, Phone } from "lucide-react";
 import {
   SUPPORT_EMAIL,
@@ -5,6 +6,13 @@ import {
   SUPPORT_PHONE_RAW,
   SUPPORT_WHATSAPP_URL,
 } from "@/lib/constants";
+
+export const metadata: Metadata = {
+  title: "Contact Us",
+  description:
+    "Reach BOSKIN customer care via WhatsApp, phone, or email for order tracking, bulk gifting, and fragrance guidance.",
+  alternates: { canonical: "/contact" },
+};
 
 export default function ContactPage() {
   return (

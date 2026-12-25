@@ -24,9 +24,12 @@ function getLocalDevOrigins(): string[] {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  compress: true,
   allowedDevOrigins: getLocalDevOrigins(),
   images: {
     formats: ["image/avif", "image/webp"],
+    deviceSizes: [360, 480, 640, 750, 828, 1080, 1200],
+    imageSizes: [44, 64, 96, 128, 256, 384],
     minimumCacheTTL: 2678400,
   },
   turbopack: {

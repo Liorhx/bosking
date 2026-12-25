@@ -7,6 +7,8 @@ import { PainPointQuotes } from "@/components/PainPointQuotes";
 import { LuxuryHeroShowcase } from "@/components/motion/LuxuryHeroShowcase";
 import { FadeInUp } from "@/components/motion/MotionPrimitives";
 import { getCatalogProducts } from "@/lib/catalog";
+import { SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from "@/lib/constants";
+import { getSiteUrl } from "@/lib/env";
 
 const TrioBundleBuilder = dynamicImport(
   () =>
@@ -99,8 +101,24 @@ export default async function HomePage({
     redirect(`/login?error=${encodeURIComponent(msg)}`);
   }
 
+  const siteUrl = getSiteUrl();
+  const orgJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    name: "BOSKIN",
+    url: siteUrl,
+    email: SUPPORT_EMAIL,
+    telephone: SUPPORT_PHONE_DISPLAY,
+    image: `${siteUrl}/perfumes/boskin-sniper.webp`,
+    priceRange: "₹699 - ₹1,899",
+  };
+
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+      />
       {/* 1. Hero loads & paints first */}
       <Suspense fallback={<HeroSkeleton />}>
         <HeroSectionStream />

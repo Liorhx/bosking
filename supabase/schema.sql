@@ -328,7 +328,7 @@ values
     array['Dark Vetiver', 'Leather Amber', 'Oud Wood'],
     '48–72 Hours',
     'Signature, Evening & Nightlife',
-    '/perfumes/boskin-sniper.jpg',
+    '/perfumes/boskin-sniper.webp',
     true
   ),
   (
@@ -343,7 +343,7 @@ values
     array['White Smoke', 'Driftwood', 'Ambroxan'],
     '48–72 Hours',
     'Office, All-Day & Date Night',
-    '/perfumes/boskin-phantom.jpg',
+    '/perfumes/boskin-phantom.webp',
     true
   ),
   (
@@ -358,7 +358,7 @@ values
     array['Smoked Leather', 'Dark Patchouli', 'Tonka Bean'],
     '48–72 Hours',
     'Night Out, Parties & Statement',
-    '/perfumes/boskin-venom.jpg',
+    '/perfumes/boskin-venom.webp',
     true
   ),
   (
@@ -373,7 +373,7 @@ values
     array['Molten Amber', 'Mysore Sandalwood', 'Royal Musk'],
     '48–72 Hours',
     'Weddings, Festive & Signature',
-    '/perfumes/boskin-royal.jpg',
+    '/perfumes/boskin-royal.webp',
     true
   ),
   (

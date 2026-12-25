@@ -48,7 +48,7 @@ export async function POST(request: Request) {
         .map((n) => n.trim())
         .filter(Boolean);
 
-    const imageUrl = body.imageUrl?.trim() || "/perfumes/boskin-royal.jpg";
+    const imageUrl = body.imageUrl?.trim() || "/perfumes/boskin-royal.webp";
     const sku = `BSK-${slug.slice(0, 6).toUpperCase()}-${Date.now()
       .toString()
       .slice(-4)}`;

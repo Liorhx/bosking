@@ -31,7 +31,7 @@ const INITIAL_PRODUCTS: Product[] = [
     base_notes: ["Dark Vetiver", "Leather Amber", "Oud Wood"],
     longevity: "48–72 Hours",
     occasion: "Signature, Evening & Nightlife",
-    image_url: "/perfumes/boskin-sniper.jpg",
+    image_url: "/perfumes/boskin-sniper.webp",
     is_featured: true,
     is_active: true,
     variants: [
@@ -60,7 +60,7 @@ const INITIAL_PRODUCTS: Product[] = [
     base_notes: ["White Smoke", "Driftwood", "Ambroxan"],
     longevity: "48–72 Hours",
     occasion: "Office, All-Day & Date Night",
-    image_url: "/perfumes/boskin-phantom.jpg",
+    image_url: "/perfumes/boskin-phantom.webp",
     is_featured: true,
     is_active: true,
     variants: [
@@ -89,7 +89,7 @@ const INITIAL_PRODUCTS: Product[] = [
     base_notes: ["Smoked Leather", "Dark Patchouli", "Tonka Bean"],
     longevity: "48–72 Hours",
     occasion: "Night Out, Parties & Statement",
-    image_url: "/perfumes/boskin-venom.jpg",
+    image_url: "/perfumes/boskin-venom.webp",
     is_featured: true,
     is_active: true,
     variants: [
@@ -118,7 +118,7 @@ const INITIAL_PRODUCTS: Product[] = [
     base_notes: ["Molten Amber", "Mysore Sandalwood", "Royal Musk"],
     longevity: "48–72 Hours",
     occasion: "Weddings, Festive & Signature",
-    image_url: "/perfumes/boskin-royal.jpg",
+    image_url: "/perfumes/boskin-royal.webp",
     is_featured: true,
     is_active: true,
     variants: [
