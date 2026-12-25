@@ -54,7 +54,7 @@ export function ProductCard({
         >
           <Link
             href={`/products/${product.slug}`}
-            className="relative block aspect-square overflow-hidden bg-[#0e0c0a]"
+            className="relative block aspect-square overflow-hidden bg-[#0e0c0a] transition active:scale-[0.98] active:opacity-80"
           >
             <Image
               src={product.image_url}
@@ -71,7 +71,7 @@ export function ProductCard({
             <Link
               href={`/products/${product.slug}`}
               style={{ color: theme.lightHex }}
-              className="text-sm font-bold uppercase tracking-wide transition hover:brightness-110 sm:text-lg"
+              className="text-sm font-bold uppercase tracking-wide transition hover:brightness-110 active:opacity-75 sm:text-lg"
             >
               {product.name}
             </Link>

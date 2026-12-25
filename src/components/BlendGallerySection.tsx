@@ -159,7 +159,7 @@ export function BlendGallerySection({ slug }: { slug: string }) {
         <div
           className={`mt-5 grid gap-3 sm:gap-4 ${
             config.cards.length === 3
-              ? "grid-cols-1 sm:grid-cols-3"
+              ? "grid-cols-2 sm:grid-cols-3"
               : "grid-cols-2 lg:grid-cols-4"
           }`}
         >
