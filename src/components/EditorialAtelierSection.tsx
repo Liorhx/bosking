@@ -71,8 +71,10 @@ export function EditorialAtelierSection() {
                     <Image
                       src={card.image}
                       alt={card.title}
-                      width={600}
-                      height={600}
+                      width={520}
+                      height={520}
+                      sizes="(max-width: 640px) 46vw, 260px"
+                      loading="lazy"
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                     />
                     <span className="absolute top-2.5 left-2.5 rounded-full border border-[#c8a46b]/50 bg-[#0b0a09]/85 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#ead09a] backdrop-blur-sm">

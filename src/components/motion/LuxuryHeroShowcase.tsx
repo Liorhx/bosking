@@ -180,9 +180,11 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
                       <Image
                         src={active.image_url}
                         alt={active.name}
-                        width={800}
-                        height={800}
-                        priority
+                        width={720}
+                        height={720}
+                        sizes="(max-width: 640px) 205px, (max-width: 1024px) 260px, 360px"
+                        priority={activeIdx === 0}
+                        fetchPriority={activeIdx === 0 ? "high" : "auto"}
                         className="aspect-square w-full object-cover transition duration-700 group-hover:scale-105"
                       />
 

@@ -51,6 +51,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
               alt={product.name}
               width={800}
               height={800}
+              sizes="(max-width: 1024px) 92vw, 560px"
               priority
               className="aspect-square w-full rounded-xl object-cover sm:rounded-2xl"
             />

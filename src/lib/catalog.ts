@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import {
   getLocalOrderByLookup,
   getLocalOrders,
@@ -6,50 +7,79 @@ import {
   getLocalProducts,
 } from "@/lib/demo-store";
 import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/env";
-import { createAdminSupabase, createServerSupabase } from "@/lib/supabase/server";
+import {
+  createAdminSupabase,
+  createPublicSupabase,
+  createServerSupabase,
+} from "@/lib/supabase/server";
 import type { Order, Product } from "@/types";
 
+async function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | null> {
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}
+
+const getCachedCatalogProducts = unstable_cache(
+  async (): Promise<Product[]> => {
+    if (!isSupabaseConfigured()) {
+      return getLocalProducts();
+    }
+
+    const supabase = createPublicSupabase();
+    if (!supabase) return getLocalProducts();
+
+    const result = await withTimeout(
+      supabase
+        .from("products")
+        .select("*, variants:product_variants(*)")
+        .eq("is_active", true)
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false }),
+      2500
+    );
+
+    if (!result || result.error || !result.data || result.data.length === 0) {
+      return getLocalProducts();
+    }
+
+    return result.data as Product[];
+  },
+  ["boskin-catalog-products"],
+  { revalidate: 60, tags: ["catalog"] }
+);
+
 export async function getCatalogProducts(): Promise<Product[]> {
-  if (!isSupabaseConfigured()) {
-    return getLocalProducts();
-  }
-
-  const supabase = await createServerSupabase();
-  if (!supabase) return getLocalProducts();
-
-  const { data, error } = await supabase
-    .from("products")
-    .select("*, variants:product_variants(*)")
-    .eq("is_active", true)
-    .order("is_featured", { ascending: false })
-    .order("created_at", { ascending: false });
-
-  if (error || !data || data.length === 0) {
-    return getLocalProducts();
-  }
-
-  return data as Product[];
+  return getCachedCatalogProducts();
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
+  const catalog = await getCachedCatalogProducts();
+  const cachedMatch = catalog.find((p) => p.slug === slug);
+  if (cachedMatch) return cachedMatch;
+
   if (!isSupabaseConfigured()) {
     return getLocalProductBySlug(slug);
   }
 
-  const supabase = await createServerSupabase();
+  const supabase = createPublicSupabase();
   if (!supabase) return getLocalProductBySlug(slug);
 
-  const { data, error } = await supabase
-    .from("products")
-    .select("*, variants:product_variants(*)")
-    .eq("slug", slug)
-    .single();
+  const result = await withTimeout(
+    supabase
+      .from("products")
+      .select("*, variants:product_variants(*)")
+      .eq("slug", slug)
+      .single(),
+    2500
+  );
 
-  if (error || !data) {
+  if (!result || result.error || !result.data) {
     return getLocalProductBySlug(slug);
   }
 
-  return data as Product;
+  return result.data as Product;
 }
 
 export async function getUserOrders(

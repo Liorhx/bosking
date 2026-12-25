@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 const SNOWFLAKES = [
@@ -19,6 +20,15 @@ const SNOWFLAKES = [
 ];
 
 export function ChristmasSnow() {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setReady(true), 450);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  if (!ready) return null;
+
   return (
     <div
       aria-hidden

@@ -152,6 +152,8 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
                       alt={perfume.name}
                       width={400}
                       height={400}
+                      sizes="(max-width: 640px) 44vw, 240px"
+                      loading="lazy"
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
                     <span
@@ -198,6 +200,8 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
                           alt={chosen.name}
                           width={44}
                           height={44}
+                          sizes="44px"
+                          loading="lazy"
                           className="h-full w-full object-cover"
                         />
                       ) : (

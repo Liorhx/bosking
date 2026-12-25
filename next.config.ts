@@ -26,7 +26,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: getLocalDevOrigins(),
   images: {
-    unoptimized: true,
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2678400,
   },
   turbopack: {
     rules: {

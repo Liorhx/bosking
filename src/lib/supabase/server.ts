@@ -1,7 +1,27 @@
+import dns from "node:dns";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/env";
+
+dns.setDefaultResultOrder("ipv4first");
+
+export function createPublicSupabase() {
+  if (!isSupabaseConfigured()) {
+    return null;
+  }
+
+  return createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    }
+  );
+}
 
 export async function createServerSupabase() {
   if (!isSupabaseConfigured()) {

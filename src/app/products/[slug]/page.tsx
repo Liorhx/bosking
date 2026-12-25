@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { BlendGallerySection } from "@/components/BlendGallerySection";
 import { CatalogSection } from "@/components/CatalogSection";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 import { TrioBundleBuilder } from "@/components/TrioBundleBuilder";
@@ -25,6 +26,7 @@ export default async function ProductDetailPage({
 
   return (
     <div>
+      {/* 1. Primary Product Image & Details */}
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         <Link
           href="/#collection"
@@ -37,13 +39,19 @@ export default async function ProductDetailPage({
         <ProductDetailClient product={product} />
       </div>
 
-      {/* Interactive 3-of-4 Collection Builder */}
-      <TrioBundleBuilder products={products} />
+      {/* 2. Blend Formulation Images (shown directly below product details) */}
+      <BlendGallerySection slug={product.slug} />
 
-      {/* Full Signature Perfume Collection */}
+      {/* 3. Suggested Signature Perfumes & Trio Bundle */}
       <div className="border-t border-[#2a241d]">
-        <CatalogSection products={products} />
+        <CatalogSection
+          products={products}
+          eyebrow="Suggested Products"
+          heading="Explore All Signature Scents"
+        />
       </div>
+
+      <TrioBundleBuilder products={products} />
     </div>
   );
 }

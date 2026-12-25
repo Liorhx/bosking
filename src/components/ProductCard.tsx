@@ -59,8 +59,10 @@ export function ProductCard({
             <Image
               src={product.image_url}
               alt={product.name}
-              width={600}
-              height={600}
+              width={560}
+              height={560}
+              sizes="(max-width: 640px) 46vw, 280px"
+              loading="lazy"
               className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
             />
           </Link>

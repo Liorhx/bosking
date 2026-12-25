@@ -5,7 +5,15 @@ import { ProductCard } from "@/components/ProductCard";
 import { FadeInUp } from "@/components/motion/MotionPrimitives";
 import type { Product } from "@/types";
 
-export function CatalogSection({ products }: { products: Product[] }) {
+export function CatalogSection({
+  products,
+  eyebrow = "The Quad Collection",
+  heading = "Our 4 Signature Scents",
+}: {
+  products: Product[];
+  eyebrow?: string;
+  heading?: string;
+}) {
   const singlePerfumes = useMemo(
     () => products.filter((p) => p.slug !== "boskin-trio-collection"),
     [products]
@@ -19,10 +27,10 @@ export function CatalogSection({ products }: { products: Product[] }) {
       <FadeInUp className="flex items-end justify-between border-b border-[#2a241d] pb-3.5">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c8a46b]">
-            The Quad Collection
+            {eyebrow}
           </p>
           <h2 className="mt-1 text-xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-3xl">
-            Our 4 Signature Scents
+            {heading}
           </h2>
         </div>
         <span className="text-xs font-medium text-[#a69984]">50ml Each</span>

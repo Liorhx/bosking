@@ -23,7 +23,7 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     moodLabel: "Smoked Oud · Tactical Amber",
     auraTag: "Silent Dominance",
     auraLine: "Walk in silent. Own the entire room.",
-    editorialImage: "/editorial/brass-tray-pipette.jpg",
+    editorialImage: "/blends/sniper/blend-smoked-oud.jpg",
   },
   "boskin-phantom": {
     accentHex: "#8EB4D8",
@@ -36,7 +36,7 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     moodLabel: "Moonlit Silver · Crisp Iris",
     auraTag: "Cold Mystery",
     auraLine: "Cool presence. Impossible to ignore.",
-    editorialImage: "/editorial/ingredients-flatlay.jpg",
+    editorialImage: "/blends/phantom/blend-scale.jpg",
   },
   "boskin-venom": {
     accentHex: "#34D399",
@@ -49,7 +49,7 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     moodLabel: "Emerald Noir · Spiced Leather",
     auraTag: "Fearless Edge",
     auraLine: "Dark spice that leaves a mark.",
-    editorialImage: "/editorial/long-lasting-splash.jpg",
+    editorialImage: "/blends/venom/long-lasting-splash.jpg",
   },
   "boskin-royal": {
     accentHex: "#FB7185",
@@ -62,7 +62,7 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     moodLabel: "Imperial Rose · Molten Oud",
     auraTag: "Crown Energy",
     auraLine: "Command respect without saying a word.",
-    editorialImage: "/editorial/oud-smoke-rose.jpg",
+    editorialImage: "/blends/royal/blend-two-bottle.jpg",
   },
   "boskin-trio-collection": {
     accentHex: "#C8A46B",

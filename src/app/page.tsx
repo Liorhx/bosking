@@ -1,15 +1,83 @@
+import dynamicImport from "next/dynamic";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { CatalogSection } from "@/components/CatalogSection";
-import { EditorialAtelierSection } from "@/components/EditorialAtelierSection";
 import { PainPointQuotes } from "@/components/PainPointQuotes";
-import { StoreFaqSection } from "@/components/StoreFaqSection";
-import { TrioBundleBuilder } from "@/components/TrioBundleBuilder";
 import { LuxuryHeroShowcase } from "@/components/motion/LuxuryHeroShowcase";
 import { FadeInUp } from "@/components/motion/MotionPrimitives";
 import { getCatalogProducts } from "@/lib/catalog";
 
+const TrioBundleBuilder = dynamicImport(
+  () =>
+    import("@/components/TrioBundleBuilder").then(
+      (mod) => mod.TrioBundleBuilder
+    ),
+  {
+    loading: () => (
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="h-72 animate-pulse rounded-3xl border border-[#2a241d] bg-[#141210]" />
+      </div>
+    ),
+  }
+);
+
+const EditorialAtelierSection = dynamicImport(() =>
+  import("@/components/EditorialAtelierSection").then(
+    (mod) => mod.EditorialAtelierSection
+  )
+);
+
+const StoreFaqSection = dynamicImport(() =>
+  import("@/components/StoreFaqSection").then((mod) => mod.StoreFaqSection)
+);
+
 export const dynamic = "force-dynamic";
+
+function HeroSkeleton() {
+  return (
+    <div className="border-b border-[#2a241d] bg-[#0b0a09] px-4 py-10 sm:px-6">
+      <div className="mx-auto grid max-w-7xl items-center gap-6 lg:grid-cols-12">
+        <div className="order-2 space-y-4 lg:order-1 lg:col-span-6">
+          <div className="h-6 w-36 animate-pulse rounded-full bg-[#1a1612]" />
+          <div className="h-14 w-3/4 animate-pulse rounded-xl bg-[#1a1612]" />
+          <div className="h-6 w-2/3 animate-pulse rounded-lg bg-[#1a1612]" />
+        </div>
+        <div className="order-1 mx-auto aspect-square w-full max-w-[220px] animate-pulse rounded-2xl border border-[#2a241d] bg-[#141210] lg:order-2 lg:col-span-6 lg:max-w-[360px]" />
+      </div>
+    </div>
+  );
+}
+
+function CollectionSkeleton() {
+  return (
+    <div className="mx-auto max-w-6xl px-3.5 py-7 sm:px-6 sm:py-10">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5">
+        {[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="aspect-[3/4] animate-pulse rounded-2xl border border-[#2a241d] bg-[#141210]"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function HeroSectionStream() {
+  const products = await getCatalogProducts();
+  return <LuxuryHeroShowcase products={products} />;
+}
+
+async function CatalogAndTrioStream() {
+  const products = await getCatalogProducts();
+  return (
+    <>
+      <CatalogSection products={products} />
+      <TrioBundleBuilder products={products} />
+    </>
+  );
+}
 
 export default async function HomePage({
   searchParams,
@@ -22,36 +90,37 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   if (params.code) {
-    redirect(`/auth/callback?code=${encodeURIComponent(params.code)}&next=/account`);
+    redirect(
+      `/auth/callback?code=${encodeURIComponent(params.code)}&next=/account`
+    );
   }
   if (params.error || params.error_description) {
     const msg = params.error_description || params.error || "oauth_failed";
     redirect(`/login?error=${encodeURIComponent(msg)}`);
   }
 
-  const products = await getCatalogProducts();
-
   return (
     <div>
-      {/* Theme-Shifting 4-Perfume Interactive Stage */}
-      <LuxuryHeroShowcase products={products} />
+      {/* 1. Hero loads & paints first */}
+      <Suspense fallback={<HeroSkeleton />}>
+        <HeroSectionStream />
+      </Suspense>
 
-      {/* Concise Customer Pain-Point Quotes */}
+      {/* 2. Key highlights */}
       <PainPointQuotes />
 
-      {/* Symmetrical 4-Perfume Themed Quad Grid */}
-      <CatalogSection products={products} />
+      {/* 3 & 4. Quad Collection + 3-Pack Trio Builder stream sequentially */}
+      <Suspense fallback={<CollectionSkeleton />}>
+        <CatalogAndTrioStream />
+      </Suspense>
 
-      {/* Interactive 3-of-4 Collection Builder (₹1,899 vs ₹5,997) */}
-      <TrioBundleBuilder products={products} />
-
-      {/* Editorial Raw-Ingredient Atelier Gallery */}
+      {/* 5. Ingredients showcase */}
       <EditorialAtelierSection />
 
-      {/* Compact D2C FAQs */}
+      {/* 6. FAQs */}
       <StoreFaqSection />
 
-      {/* Compact Track Order & Bulk Order Banner */}
+      {/* 7. Track Order & Bulk Order Banner */}
       <section className="border-t border-[#2a241d] bg-[#120f0c]">
         <FadeInUp className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-6 sm:px-6 sm:py-8 md:flex-row md:items-center">
           <div>

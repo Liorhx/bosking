@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getCurrentUserSummary } from "@/lib/auth-server";
 import { addLocalProduct } from "@/lib/demo-store";
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
         .map((n) => n.trim())
         .filter(Boolean);
 
-    const imageUrl = body.imageUrl?.trim() || "/perfumes/boskin-royal.svg";
+    const imageUrl = body.imageUrl?.trim() || "/perfumes/boskin-royal.jpg";
     const sku = `BSK-${slug.slice(0, 6).toUpperCase()}-${Date.now()
       .toString()
       .slice(-4)}`;
@@ -85,6 +86,7 @@ export async function POST(request: Request) {
         ],
       };
       addLocalProduct(product);
+      revalidatePath("/");
       return NextResponse.json({ product });
     }
 
@@ -129,6 +131,9 @@ export async function POST(request: Request) {
       })
       .select("*")
       .single();
+
+    revalidatePath("/");
+    revalidatePath("/products/[slug]", "page");
 
     return NextResponse.json({
       product: { ...prod, variants: variant ? [variant] : [] },
