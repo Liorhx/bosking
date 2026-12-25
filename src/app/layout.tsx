@@ -8,7 +8,7 @@ import { NavigationProgressBar } from "@/components/NavigationProgressBar";
 import { ChristmasSnow } from "@/components/motion/ChristmasSnow";
 import { EntranceSparkles } from "@/components/motion/EntranceSparkles";
 import { Navbar } from "@/components/Navbar";
-import { getSiteUrl } from "@/lib/env";
+import { getSeoSiteUrl } from "@/lib/env";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -18,7 +18,7 @@ const montserrat = Montserrat({
   display: "swap",
 });
 
-const siteUrl = getSiteUrl();
+const siteUrl = getSeoSiteUrl();
 
 export const viewport: Viewport = {
   themeColor: "#0b0a09",

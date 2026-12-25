@@ -8,7 +8,7 @@ import { LuxuryHeroShowcase } from "@/components/motion/LuxuryHeroShowcase";
 import { FadeInUp } from "@/components/motion/MotionPrimitives";
 import { getCatalogProducts } from "@/lib/catalog";
 import { SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from "@/lib/constants";
-import { getSiteUrl } from "@/lib/env";
+import { getSeoSiteUrl } from "@/lib/env";
 
 const TrioBundleBuilder = dynamicImport(
   () =>
@@ -101,7 +101,7 @@ export default async function HomePage({
     redirect(`/login?error=${encodeURIComponent(msg)}`);
   }
 
-  const siteUrl = getSiteUrl();
+  const siteUrl = getSeoSiteUrl();
   const orgJsonLd = {
     "@context": "https://schema.org",
     "@type": "Store",

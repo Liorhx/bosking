@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -7,8 +8,54 @@ import { CatalogSection } from "@/components/CatalogSection";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 import { TrioBundleBuilder } from "@/components/TrioBundleBuilder";
 import { getCatalogProducts, getProductBySlug } from "@/lib/catalog";
+import { getSeoSiteUrl } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) {
+    return { title: "Fragrance Not Found" };
+  }
+
+  const price = product.variants?.[0]?.price_inr ?? 699;
+  const title = `${product.name} — ${product.subtitle}`;
+  const description = `${product.name} (${product.concentration}, ${product.longevity}) — ₹${price} for ${product.variants?.[0]?.size_ml || "50ml"}. ${product.description}`;
+  const canonicalUrl = `${getSeoSiteUrl()}/products/${product.slug}`;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `/products/${product.slug}`,
+    },
+    openGraph: {
+      type: "website",
+      url: canonicalUrl,
+      title: `${title} | BOSKIN`,
+      description,
+      images: [
+        {
+          url: product.image_url,
+          width: 850,
+          height: 850,
+          alt: product.name,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | BOSKIN`,
+      description,
+      images: [product.image_url],
+    },
+  };
+}
 
 async function SuggestedSectionStream() {
   const products = await getCatalogProducts();
@@ -38,8 +85,34 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  const siteUrl = getSeoSiteUrl();
+  const primaryVariant = product.variants?.[0];
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description,
+    image: `${siteUrl}${product.image_url}`,
+    brand: {
+      "@type": "Brand",
+      name: "BOSKIN",
+    },
+    sku: primaryVariant?.sku || product.slug.toUpperCase(),
+    offers: {
+      "@type": "Offer",
+      url: `${siteUrl}/products/${product.slug}`,
+      priceCurrency: "INR",
+      price: primaryVariant?.price_inr ?? 699,
+      availability: "https://schema.org/InStock",
+    },
+  };
+
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
       {/* 1. Primary Product Image & Details */}
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         <Link

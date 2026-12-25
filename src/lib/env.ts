@@ -18,6 +18,20 @@ export function isRazorpayConfigured(): boolean {
   );
 }
 
+export const CANONICAL_SITE_URL = "https://boskin.shop";
+
+export function getSeoSiteUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+  if (
+    configured &&
+    !configured.includes("localhost") &&
+    !configured.includes("127.0.0.1")
+  ) {
+    return configured;
+  }
+  return CANONICAL_SITE_URL;
+}
+
 export function getSiteUrl(): string {
   if (process.env.NEXT_PUBLIC_SITE_URL) {
     return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");

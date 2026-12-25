@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 import { getCatalogProducts } from "@/lib/catalog";
-import { getSiteUrl } from "@/lib/env";
+import { getSeoSiteUrl } from "@/lib/env";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = getSiteUrl();
+  const siteUrl = getSeoSiteUrl();
   const products = await getCatalogProducts();
   const now = new Date();
 
