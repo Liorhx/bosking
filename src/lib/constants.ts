@@ -13,6 +13,23 @@ export function formatINR(amount: number): string {
   }).format(amount);
 }
 
+export function extractIndianDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length >= 12 && digits.startsWith("91")) {
+    return digits.slice(2, 12);
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return digits.slice(1, 11);
+  }
+  return digits.slice(0, 10);
+}
+
+export function normalizeIndianPhone(raw: string): string | null {
+  const digits = extractIndianDigits(raw);
+  if (digits.length !== 10) return null;
+  return `+91 ${digits}`;
+}
+
 export function getOrderPaymentSplit(order: {
   payment_method: string;
   payment_status: string;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizeIndianPhone } from "@/lib/constants";
 import { updateProfileContact } from "@/lib/profile-sync";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -44,19 +45,21 @@ export async function PATCH(request: Request) {
     fullName?: string;
   };
 
+  let normalizedPhone: string | undefined;
   if (body.phone !== undefined) {
-    const digits = body.phone.replace(/\D/g, "");
-    if (digits.length < 10) {
+    const parsed = normalizeIndianPhone(body.phone);
+    if (!parsed) {
       return NextResponse.json(
-        { error: "Please enter a valid 10-digit mobile number." },
+        { error: "Please enter a valid 10-digit Indian mobile number." },
         { status: 400 }
       );
     }
+    normalizedPhone = parsed;
   }
 
   const updated = await updateProfileContact({
     userId: user.id,
-    phone: body.phone,
+    phone: normalizedPhone,
     fullName: body.fullName,
   });
 

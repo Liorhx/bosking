@@ -16,10 +16,13 @@ import {
   X,
 } from "lucide-react";
 import { getCartItemKey, useCart } from "@/components/CartProvider";
+import { IndianPhoneInput } from "@/components/IndianPhoneInput";
 import {
   PARTIAL_COD_ADVANCE_INR,
   STANDARD_SHIPPING_FEE_INR,
+  extractIndianDigits,
   formatINR,
+  normalizeIndianPhone,
 } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import type { PaymentMethod } from "@/types";
@@ -102,7 +105,7 @@ export default function CheckoutPage() {
             };
             const p = pData.profile;
             if (p?.full_name) setCustomerName(p.full_name);
-            if (p?.phone) setCustomerPhone(p.phone);
+            if (p?.phone) setCustomerPhone(extractIndianDigits(p.phone));
             if (p?.default_address) {
               if (p.default_address.line1) setLine1(p.default_address.line1);
               if (p.default_address.line2) setLine2(p.default_address.line2);
@@ -177,6 +180,13 @@ export default function CheckoutPage() {
     setError("");
     setSubmitting(true);
 
+    const normalizedPhone = normalizeIndianPhone(customerPhone);
+    if (!normalizedPhone) {
+      setError("Please enter a valid 10-digit Indian mobile number.");
+      setSubmitting(false);
+      return;
+    }
+
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -184,7 +194,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           customerName,
           customerEmail,
-          customerPhone,
+          customerPhone: normalizedPhone,
           shippingAddress: {
             line1,
             line2,
@@ -272,7 +282,7 @@ export default function CheckoutPage() {
         prefill: {
           name: customerName,
           email: customerEmail,
-          contact: customerPhone,
+          contact: `+91${extractIndianDigits(customerPhone)}`,
         },
         theme: { color: "#c8a46b" },
         modal: {
@@ -501,15 +511,12 @@ export default function CheckoutPage() {
             <div className="mt-4">
               <label className="mb-1.5 flex items-center gap-1.5 text-xs text-[#cbb896]">
                 <Phone className="h-3.5 w-3.5 text-[#c8a46b]" />
-                Mobile Number (Required at Checkout) *
+                Mobile Number (+91 India · Required at Checkout) *
               </label>
-              <input
-                required
-                type="tel"
+              <IndianPhoneInput
                 value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="+91 98765 43210"
-                className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3.5 py-2.5 text-sm text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none"
+                onChange={setCustomerPhone}
+                required
               />
             </div>
           </div>

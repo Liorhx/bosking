@@ -4,8 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, LogOut, Package, Phone, Shield, User } from "lucide-react";
+import { IndianPhoneInput } from "@/components/IndianPhoneInput";
 import { UserAvatar } from "@/components/UserAvatar";
-import { formatINR, getOrderPaymentSplit } from "@/lib/constants";
+import {
+  extractIndianDigits,
+  formatINR,
+  getOrderPaymentSplit,
+  normalizeIndianPhone,
+} from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import type { AuthUserSummary, Order } from "@/types";
 
@@ -18,7 +24,9 @@ export function AccountClient({
   isLiveSupabase?: boolean;
 }) {
   const router = useRouter();
-  const [phoneInput, setPhoneInput] = useState(initialUser?.phone || "");
+  const [phoneInput, setPhoneInput] = useState(
+    extractIndianDigits(initialUser?.phone || "")
+  );
   const [savingPhone, setSavingPhone] = useState(false);
   const [phoneSaved, setPhoneSaved] = useState(false);
   const [phoneError, setPhoneError] = useState("");
@@ -36,13 +44,20 @@ export function AccountClient({
     e.preventDefault();
     setPhoneError("");
     setPhoneSaved(false);
+
+    const normalizedPhone = normalizeIndianPhone(phoneInput);
+    if (!normalizedPhone) {
+      setPhoneError("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
     setSavingPhone(true);
 
     try {
       const res = await fetch("/api/account/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phoneInput }),
+        body: JSON.stringify({ phone: normalizedPhone }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
@@ -138,17 +153,17 @@ export function AccountClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="tel"
-            required
-            value={phoneInput}
-            onChange={(e) => {
-              setPhoneInput(e.target.value);
-              setPhoneSaved(false);
-            }}
-            placeholder="+91 98765 43210"
-            className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3.5 py-2 text-xs text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none sm:w-48"
-          />
+          <div className="w-full sm:w-52">
+            <IndianPhoneInput
+              value={phoneInput}
+              onChange={(digits) => {
+                setPhoneInput(digits);
+                setPhoneSaved(false);
+              }}
+              inputClassName="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-[#f5efe6] placeholder:text-[#6d6253] focus:outline-none"
+              prefixClassName="shrink-0 select-none border-r border-[#2a241d] bg-[#141210] px-2.5 py-2 text-xs font-semibold text-[#ead09a]"
+            />
+          </div>
           <button
             type="submit"
             disabled={savingPhone}

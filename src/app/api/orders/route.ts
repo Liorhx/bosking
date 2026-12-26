@@ -3,6 +3,7 @@ import { getCatalogProducts, getUserOrders } from "@/lib/catalog";
 import {
   PARTIAL_COD_ADVANCE_INR,
   STANDARD_SHIPPING_FEE_INR,
+  normalizeIndianPhone,
 } from "@/lib/constants";
 import { createLocalOrder, getLocalProducts } from "@/lib/demo-store";
 import {
@@ -99,10 +100,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const phoneDigits = body.customerPhone.replace(/\D/g, "");
-    if (phoneDigits.length < 10) {
+    const normalizedPhone = normalizeIndianPhone(body.customerPhone);
+    if (!normalizedPhone) {
       return NextResponse.json(
-        { error: "Please enter a valid 10-digit mobile number." },
+        { error: "Please enter a valid 10-digit Indian mobile number." },
         { status: 400 }
       );
     }
@@ -256,7 +257,7 @@ export async function POST(request: Request) {
           advance_inr: payableNowInr,
           cod_balance_inr: codBalanceInr,
           customer_email: body.customerEmail.trim(),
-          customer_phone: body.customerPhone.trim(),
+          customer_phone: normalizedPhone,
         },
       }),
     });
@@ -282,7 +283,7 @@ export async function POST(request: Request) {
         user_id: userId,
         customer_email: body.customerEmail.trim().toLowerCase(),
         customer_name: body.customerName.trim(),
-        customer_phone: body.customerPhone.trim(),
+        customer_phone: normalizedPhone,
         shipping_address: body.shippingAddress,
         payment_method: paymentMethod,
         payment_status: paymentStatus,
@@ -403,7 +404,7 @@ export async function POST(request: Request) {
       if (userId) {
         await updateProfileContact({
           userId,
-          phone: body.customerPhone.trim(),
+          phone: normalizedPhone,
           fullName: body.customerName.trim(),
           defaultAddress: body.shippingAddress,
         });
@@ -431,7 +432,7 @@ export async function POST(request: Request) {
       user_id: userId || "local-user",
       customer_email: body.customerEmail.trim().toLowerCase(),
       customer_name: body.customerName.trim(),
-      customer_phone: body.customerPhone.trim(),
+      customer_phone: normalizedPhone,
       shipping_address: body.shippingAddress,
       payment_method: paymentMethod,
       payment_status: paymentStatus,
