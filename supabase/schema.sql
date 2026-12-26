@@ -446,9 +446,13 @@ select p.id, v.size_ml, v.sku, v.price_inr, v.compare_at_inr, v.stock
 from public.products p
 join (values
   ('boskin-sniper', '50ml', 'BSK-SN-50', 799, 1999, 65),
+  ('boskin-sniper', '30ml', 'BSK-SN-30', 599, 1499, 60),
   ('boskin-phantom', '50ml', 'BSK-PH-50', 799, 1999, 52),
+  ('boskin-phantom', '30ml', 'BSK-PH-30', 599, 1499, 50),
   ('boskin-venom', '50ml', 'BSK-VN-50', 799, 1999, 44),
+  ('boskin-venom', '30ml', 'BSK-VN-30', 599, 1499, 45),
   ('boskin-royal', '50ml', 'BSK-RY-50', 799, 1999, 36),
+  ('boskin-royal', '30ml', 'BSK-RY-30', 599, 1499, 40),
   ('boskin-syndicate', '30ml', 'BSK-SY-30', 599, 1499, 48),
   ('boskin-mirage', '30ml', 'BSK-MR-30', 599, 1499, 48),
   ('boskin-trio-collection', '3 × 50ml', 'BSK-TRIO-150', 1899, 5997, 100)

@@ -8,7 +8,7 @@ import { Clock, Crown, ShieldCheck, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { LUXURY_EASE, Tilt3DCard } from "@/components/motion/MotionPrimitives";
 import { formatINR } from "@/lib/constants";
-import { getScentTheme } from "@/lib/scent-themes";
+import { getScentTheme, resolveVariantImageUrl } from "@/lib/scent-themes";
 import type { Product } from "@/types";
 
 export function ProductDetailClient({ product }: { product: Product }) {
@@ -22,6 +22,13 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const theme = getScentTheme(product.slug);
 
   if (!activeVariant) return null;
+
+  const activeImageUrl = resolveVariantImageUrl(
+    product.slug,
+    activeVariant.size_ml,
+    product.image_url,
+    activeVariant.image_url
+  );
 
   return (
     <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
@@ -47,8 +54,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
               className="pointer-events-none absolute inset-y-0 z-10 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/10 to-transparent"
             />
             <Image
-              src={product.image_url}
-              alt={product.name}
+              src={activeImageUrl}
+              alt={`${product.name} ${activeVariant.size_ml}`}
               width={800}
               height={800}
               sizes="(max-width: 1024px) 92vw, 560px"
@@ -173,7 +180,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                     name: product.name,
                     sizeMl: activeVariant.size_ml,
                     priceInr: activeVariant.price_inr,
-                    imageUrl: product.image_url,
+                    imageUrl: activeImageUrl,
                   },
                   qty,
                   true
@@ -199,7 +206,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                     name: product.name,
                     sizeMl: activeVariant.size_ml,
                     priceInr: activeVariant.price_inr,
-                    imageUrl: product.image_url,
+                    imageUrl: activeImageUrl,
                   },
                   qty,
                   false

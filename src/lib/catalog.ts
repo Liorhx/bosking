@@ -21,6 +21,15 @@ async function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | 
   ]);
 }
 
+function normalizeProductVariants(products: Product[]): Product[] {
+  return products.map((product) => ({
+    ...product,
+    variants: [...(product.variants || [])].sort(
+      (a, b) => (b.price_inr ?? 0) - (a.price_inr ?? 0)
+    ),
+  }));
+}
+
 const getCachedCatalogProducts = unstable_cache(
   async (): Promise<Product[]> => {
     if (!isSupabaseConfigured()) {
@@ -41,10 +50,10 @@ const getCachedCatalogProducts = unstable_cache(
     );
 
     if (!result || result.error || !result.data || result.data.length === 0) {
-      return getLocalProducts();
+      return normalizeProductVariants(getLocalProducts());
     }
 
-    return result.data as Product[];
+    return normalizeProductVariants(result.data as Product[]);
   },
   ["boskin-catalog-products"],
   { revalidate: 300, tags: ["catalog"] }
@@ -79,7 +88,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     return getLocalProductBySlug(slug);
   }
 
-  return result.data as Product;
+  return normalizeProductVariants([result.data as Product])[0];
 }
 
 export async function getUserOrders(

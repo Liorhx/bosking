@@ -31,6 +31,7 @@ export interface ProductVariant {
   price_inr: number;
   compare_at_inr: number | null;
   stock: number;
+  image_url?: string | null;
 }
 
 export interface Product {

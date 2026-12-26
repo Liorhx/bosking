@@ -105,6 +105,36 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
   },
 };
 
+const VARIANT_IMAGES: Record<string, Record<string, string>> = {
+  "boskin-royal": {
+    "30ml": "/perfumes/boskin-royal-30ml.webp",
+    "50ml": "/perfumes/boskin-royal.webp",
+  },
+  "boskin-phantom": {
+    "30ml": "/perfumes/boskin-phantom-30ml.webp",
+    "50ml": "/perfumes/boskin-phantom.webp",
+  },
+  "boskin-sniper": {
+    "30ml": "/perfumes/boskin-sniper-30ml.webp",
+    "50ml": "/perfumes/boskin-sniper.webp",
+  },
+  "boskin-venom": {
+    "30ml": "/perfumes/boskin-venom-30ml.webp",
+    "50ml": "/perfumes/boskin-venom.webp",
+  },
+};
+
+export function resolveVariantImageUrl(
+  slug: string,
+  sizeMl: string | undefined,
+  fallbackUrl: string,
+  variantImageUrl?: string | null
+): string {
+  if (variantImageUrl) return variantImageUrl;
+  const key = (sizeMl || "").trim().toLowerCase();
+  return VARIANT_IMAGES[slug]?.[key] || fallbackUrl;
+}
+
 export function getScentTheme(slug: string): ScentTheme {
   return SCENT_THEMES[slug] || SCENT_THEMES["boskin-sniper"];
 }

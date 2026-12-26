@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { LUXURY_EASE, Tilt3DCard } from "@/components/motion/MotionPrimitives";
 import { formatINR } from "@/lib/constants";
-import { getScentTheme } from "@/lib/scent-themes";
+import { getScentTheme, resolveVariantImageUrl } from "@/lib/scent-themes";
 import type { Product } from "@/types";
 
 export function ProductCard({
@@ -20,10 +21,19 @@ export function ProductCard({
 }) {
   const router = useRouter();
   const { addItem } = useCart();
-  const activeVariant = product.variants?.[0];
+  const variants = product.variants || [];
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const activeVariant = variants[selectedIdx] || variants[0];
   const theme = getScentTheme(product.slug);
 
   if (!activeVariant) return null;
+
+  const activeImageUrl = resolveVariantImageUrl(
+    product.slug,
+    activeVariant.size_ml,
+    product.image_url,
+    activeVariant.image_url
+  );
 
   const cartPayload = {
     productId: product.id,
@@ -32,7 +42,7 @@ export function ProductCard({
     name: product.name,
     sizeMl: activeVariant.size_ml,
     priceInr: activeVariant.price_inr,
-    imageUrl: product.image_url,
+    imageUrl: activeImageUrl,
   };
 
   return (
@@ -57,8 +67,8 @@ export function ProductCard({
             className="relative block aspect-square overflow-hidden bg-[#0e0c0a] transition active:scale-[0.98] active:opacity-80"
           >
             <Image
-              src={product.image_url}
-              alt={product.name}
+              src={activeImageUrl}
+              alt={`${product.name} ${activeVariant.size_ml}`}
               width={560}
               height={560}
               sizes="(max-width: 640px) 46vw, 280px"
@@ -79,21 +89,52 @@ export function ProductCard({
               {product.subtitle}
             </p>
 
-            <div className="mt-2.5 flex flex-wrap items-baseline gap-1.5">
-              <span
-                style={{ color: theme.lightHex }}
-                className="text-sm font-bold sm:text-lg"
-              >
-                {formatINR(activeVariant.price_inr)}
-              </span>
-              {activeVariant.compare_at_inr && (
-                <span className="text-[11px] text-[#7c705f] line-through sm:text-xs">
-                  {formatINR(activeVariant.compare_at_inr)}
+            <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-1.5">
+              <div className="flex items-baseline gap-1.5">
+                <span
+                  style={{ color: theme.lightHex }}
+                  className="text-sm font-bold sm:text-lg"
+                >
+                  {formatINR(activeVariant.price_inr)}
+                </span>
+                {activeVariant.compare_at_inr && (
+                  <span className="text-[11px] text-[#7c705f] line-through sm:text-xs">
+                    {formatINR(activeVariant.compare_at_inr)}
+                  </span>
+                )}
+              </div>
+
+              {variants.length > 1 ? (
+                <div className="flex items-center gap-1">
+                  {variants.map((v, idx) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setSelectedIdx(idx)}
+                      style={
+                        idx === selectedIdx
+                          ? {
+                              borderColor: theme.accentHex,
+                              backgroundColor: theme.badgeBg,
+                              color: theme.lightHex,
+                            }
+                          : undefined
+                      }
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+                        idx === selectedIdx
+                          ? ""
+                          : "border-[#2a241d] bg-[#0b0a09] text-[#a69984] hover:text-white"
+                      }`}
+                    >
+                      {v.size_ml}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span className="rounded-full border border-[#2a241d] bg-[#0b0a09] px-2 py-0.5 text-[10px] font-semibold text-[#cbb896]">
+                  {activeVariant.size_ml}
                 </span>
               )}
-              <span className="ml-auto rounded-full border border-[#2a241d] bg-[#0b0a09] px-2 py-0.5 text-[10px] font-semibold text-[#cbb896]">
-                {activeVariant.size_ml}
-              </span>
             </div>
 
             <div className="mt-auto grid grid-cols-2 gap-1.5 pt-3 sm:gap-2">
