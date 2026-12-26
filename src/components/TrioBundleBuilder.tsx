@@ -93,7 +93,7 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8a46b]/50 bg-[#c8a46b]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#ead09a]">
                 <Crown className="h-3.5 w-3.5 text-[#c8a46b]" />
-                New Year Gift Set · 3 Bottles
+                Brand Launch Set · 3 Bottles
               </span>
               <h2 className="mt-2 text-2xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-4xl">
                 Pick Any 3 of 4 Perfumes

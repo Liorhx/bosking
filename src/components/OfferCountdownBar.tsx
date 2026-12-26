@@ -33,10 +33,10 @@ export function OfferCountdownBar() {
 
   return (
     <div className="border-b border-[#2a2115] bg-gradient-to-r from-[#1a140d] via-[#261c10] to-[#1a140d] px-3 py-1.5 text-center">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[10px] font-semibold tracking-[0.12em] text-[#ead09a] uppercase sm:text-[11px]">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px] font-semibold tracking-[0.1em] text-[#ead09a] uppercase sm:gap-x-2.5 sm:text-[11px] sm:tracking-[0.12em]">
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-[#c8a46b]" />
-          <span>New Year Offer · Use Code</span>
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#c8a46b]" />
+          <span>Brand Launch Offer: ₹100 OFF · Use Code</span>
         </span>
 
         <button
@@ -52,6 +52,8 @@ export function OfferCountdownBar() {
             <Copy className="h-3 w-3 opacity-80" />
           )}
         </button>
+
+        <span className="text-[#d6cbb8]">Limited Offer · Grab Fast</span>
 
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8a46b]/50 bg-[#0b0a09]/80 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#fff2d4] sm:text-[11px]">
           <Timer className="h-3 w-3 text-[#c8a46b]" />
