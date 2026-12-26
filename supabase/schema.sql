@@ -216,6 +216,12 @@ drop policy if exists "Admin manage coupons" on public.coupons;
 create policy "Admin manage coupons" on public.coupons
   for all using (public.is_admin());
 
+-- Ensure service_role and authenticated have schema & table privileges
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant select, insert, update, delete on table public.coupons to authenticated;
+
 -- Profiles
 drop policy if exists "Users read own profile" on public.profiles;
 create policy "Users read own profile" on public.profiles

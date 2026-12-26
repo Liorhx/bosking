@@ -71,7 +71,9 @@ export async function listCoupons(): Promise<{
     if (
       error.code === "PGRST205" ||
       error.code === "42P01" ||
-      error.message.includes("schema cache")
+      error.code === "42501" ||
+      error.message.includes("schema cache") ||
+      error.message.includes("permission denied")
     ) {
       return { coupons: [], tableMissing: true };
     }
@@ -162,6 +164,12 @@ export async function createCoupon(params: {
   if (error) {
     if (error.code === "23505") {
       return { error: `Coupon "${code}" already exists.` };
+    }
+    if (error.code === "42501" || error.message.includes("permission denied")) {
+      return {
+        error:
+          "Permission denied for table coupons. Run `grant all privileges on table public.coupons to service_role;` in Supabase SQL Editor.",
+      };
     }
     if (
       error.code === "PGRST205" ||
