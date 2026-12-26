@@ -30,7 +30,7 @@ export function EntranceSparkles() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setVisible(false);
-    }, 3100);
+    }, 2200);
     return () => window.clearTimeout(timer);
   }, []);
 

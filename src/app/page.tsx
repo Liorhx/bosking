@@ -1,8 +1,8 @@
 import dynamicImport from "next/dynamic";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CatalogSection } from "@/components/CatalogSection";
+import { OAuthParamRedirect } from "@/components/OAuthParamRedirect";
 import { PainPointQuotes } from "@/components/PainPointQuotes";
 import { LuxuryHeroShowcase } from "@/components/motion/LuxuryHeroShowcase";
 import { FadeInUp } from "@/components/motion/MotionPrimitives";
@@ -34,7 +34,7 @@ const StoreFaqSection = dynamicImport(() =>
   import("@/components/StoreFaqSection").then((mod) => mod.StoreFaqSection)
 );
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 function HeroSkeleton() {
   return (
@@ -81,26 +81,7 @@ async function CatalogAndTrioStream() {
   );
 }
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    code?: string;
-    error?: string;
-    error_description?: string;
-  }>;
-}) {
-  const params = await searchParams;
-  if (params.code) {
-    redirect(
-      `/auth/callback?code=${encodeURIComponent(params.code)}&next=/account`
-    );
-  }
-  if (params.error || params.error_description) {
-    const msg = params.error_description || params.error || "oauth_failed";
-    redirect(`/login?error=${encodeURIComponent(msg)}`);
-  }
-
+export default function HomePage() {
   const siteUrl = getSeoSiteUrl();
   const orgJsonLd = {
     "@context": "https://schema.org",
@@ -110,11 +91,12 @@ export default async function HomePage({
     email: SUPPORT_EMAIL,
     telephone: SUPPORT_PHONE_DISPLAY,
     image: `${siteUrl}/perfumes/boskin-sniper.webp`,
-    priceRange: "₹699 - ₹1,899",
+    priceRange: "₹599 - ₹1,899",
   };
 
   return (
     <div>
+      <OAuthParamRedirect />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}

@@ -7,8 +7,8 @@ import type { Product } from "@/types";
 
 export function CatalogSection({
   products,
-  eyebrow = "The Quad Collection",
-  heading = "Our 4 Signature Scents",
+  eyebrow = "Signature Collection",
+  heading = "Our Signature Scents",
 }: {
   products: Product[];
   eyebrow?: string;
@@ -33,7 +33,7 @@ export function CatalogSection({
             {heading}
           </h2>
         </div>
-        <span className="text-xs font-medium text-[#a69984]">50ml Each</span>
+        <span className="text-xs font-medium text-[#a69984]">30ml &amp; 50ml</span>
       </FadeInUp>
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-5">

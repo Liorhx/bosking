@@ -53,8 +53,8 @@ export function Navbar() {
     const supabase = createClient();
     if (!supabase) return;
 
-    supabase.auth.getUser().then(({ data }) => {
-      setNavUser(extractNavUser(data.user));
+    supabase.auth.getSession().then(({ data }) => {
+      setNavUser(extractNavUser(data.session?.user ?? null));
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(

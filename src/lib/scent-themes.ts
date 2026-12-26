@@ -64,6 +64,32 @@ export const SCENT_THEMES: Record<string, ScentTheme> = {
     auraLine: "Command respect without saying a word.",
     editorialImage: "/blends/royal/blend-two-bottle.jpg",
   },
+  "boskin-syndicate": {
+    accentHex: "#EA580C",
+    lightHex: "#FED7AA",
+    badgeBg: "rgba(234, 88, 12, 0.16)",
+    borderHex: "rgba(234, 88, 12, 0.55)",
+    glowBg: "rgba(234, 88, 12, 0.22)",
+    heroBg:
+      "radial-gradient(circle at 65% 35%, rgba(66, 23, 10, 0.9) 0%, #0b0807 68%)",
+    moodLabel: "Crimson Amber · Aged Agarwood",
+    auraTag: "Underworld Boss",
+    auraLine: "Power in silence. Dominance in the air.",
+    editorialImage: "/blends/sniper/blend-smoked-oud.jpg",
+  },
+  "boskin-mirage": {
+    accentHex: "#A855F7",
+    lightHex: "#E9D5FF",
+    badgeBg: "rgba(168, 85, 247, 0.15)",
+    borderHex: "rgba(168, 85, 247, 0.55)",
+    glowBg: "rgba(168, 85, 247, 0.22)",
+    heroBg:
+      "radial-gradient(circle at 65% 35%, rgba(44, 20, 74, 0.9) 0%, #09070e 68%)",
+    moodLabel: "Spiced Cinnamon · Velvet Dates",
+    auraTag: "Desert Illusion",
+    auraLine: "Warm temptation wrapped in twilight mystery.",
+    editorialImage: "/blends/royal/blend-ingredients.jpg",
+  },
   "boskin-trio-collection": {
     accentHex: "#C8A46B",
     lightHex: "#EAD09A",

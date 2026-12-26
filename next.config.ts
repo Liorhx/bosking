@@ -32,6 +32,19 @@ const nextConfig: NextConfig = {
     imageSizes: [44, 64, 96, 128, 256, 384],
     minimumCacheTTL: 2678400,
   },
+  async headers() {
+    return [
+      {
+        source: "/(perfumes|blends|editorial)/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -10,7 +10,12 @@ import { TrioBundleBuilder } from "@/components/TrioBundleBuilder";
 import { getCatalogProducts, getProductBySlug } from "@/lib/catalog";
 import { getSeoSiteUrl } from "@/lib/env";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  const products = await getCatalogProducts();
+  return products.map((product) => ({ slug: product.slug }));
+}
 
 export async function generateMetadata({
   params,
@@ -23,7 +28,7 @@ export async function generateMetadata({
     return { title: "Fragrance Not Found" };
   }
 
-  const price = product.variants?.[0]?.price_inr ?? 699;
+  const price = product.variants?.[0]?.price_inr ?? 799;
   const title = `${product.name} — ${product.subtitle}`;
   const description = `${product.name} (${product.concentration}, ${product.longevity}) — ₹${price} for ${product.variants?.[0]?.size_ml || "50ml"}. ${product.description}`;
   const canonicalUrl = `${getSeoSiteUrl()}/products/${product.slug}`;
@@ -102,7 +107,7 @@ export default async function ProductDetailPage({
       "@type": "Offer",
       url: `${siteUrl}/products/${product.slug}`,
       priceCurrency: "INR",
-      price: primaryVariant?.price_inr ?? 699,
+      price: primaryVariant?.price_inr ?? 799,
       availability: "https://schema.org/InStock",
     },
   };

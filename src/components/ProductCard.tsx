@@ -79,7 +79,7 @@ export function ProductCard({
               {product.subtitle}
             </p>
 
-            <div className="mt-2.5 flex items-baseline gap-1.5">
+            <div className="mt-2.5 flex flex-wrap items-baseline gap-1.5">
               <span
                 style={{ color: theme.lightHex }}
                 className="text-sm font-bold sm:text-lg"
@@ -91,6 +91,9 @@ export function ProductCard({
                   {formatINR(activeVariant.compare_at_inr)}
                 </span>
               )}
+              <span className="ml-auto rounded-full border border-[#2a241d] bg-[#0b0a09] px-2 py-0.5 text-[10px] font-semibold text-[#cbb896]">
+                {activeVariant.size_ml}
+              </span>
             </div>
 
             <div className="mt-auto grid grid-cols-2 gap-1.5 pt-3 sm:gap-2">

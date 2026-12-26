@@ -47,7 +47,7 @@ const getCachedCatalogProducts = unstable_cache(
     return result.data as Product[];
   },
   ["boskin-catalog-products"],
-  { revalidate: 60, tags: ["catalog"] }
+  { revalidate: 300, tags: ["catalog"] }
 );
 
 export async function getCatalogProducts(): Promise<Product[]> {
