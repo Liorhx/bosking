@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { getOrderPaymentSplit } from "@/lib/constants";
 import { lookupOrderForTracking, lookupOrdersByContact } from "@/lib/catalog";
 import type { Order } from "@/types";
 
 function toSafeOrder(order: Order) {
+  const split = getOrderPaymentSplit(order);
   return {
     order_number: order.order_number,
     customer_name: order.customer_name,
@@ -10,6 +12,8 @@ function toSafeOrder(order: Order) {
     state: order.shipping_address?.state,
     payment_method: order.payment_method,
     payment_status: order.payment_status,
+    advance_paid_inr: split.paidOnlineInr,
+    cod_balance_inr: split.codBalanceInr,
     total_inr: order.total_inr,
     tracking_status: order.tracking_status,
     courier_name: order.courier_name,

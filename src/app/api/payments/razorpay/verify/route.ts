@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { PARTIAL_COD_ADVANCE_INR, formatINR } from "@/lib/constants";
 import { isRazorpayConfigured, isSupabaseAdminConfigured } from "@/lib/env";
 import { createAdminSupabase } from "@/lib/supabase/server";
 
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
 
       const { data: existingOrder, error: findError } = await admin
         .from("orders")
-        .select("id, payment_status, total_inr")
+        .select("id, payment_status, payment_method, total_inr")
         .eq("order_number", body.orderNumber.trim())
         .eq("payment_gateway_order_id", body.razorpay_order_id.trim())
         .maybeSingle();
@@ -73,16 +74,41 @@ export async function POST(request: Request) {
       }
 
       const nowIso = new Date().toISOString();
+      const isPartialCod = existingOrder.payment_method === "partial_cod";
+      const advancePaid = isPartialCod
+        ? Math.min(PARTIAL_COD_ADVANCE_INR, existingOrder.total_inr)
+        : existingOrder.total_inr;
+      const codBalance = Math.max(0, existingOrder.total_inr - advancePaid);
 
-      const { error: updateOrderError } = await admin
+      const baseUpdate = {
+        payment_status: "paid",
+        payment_gateway_payment_id: body.razorpay_payment_id.trim(),
+        tracking_status: "confirmed",
+        updated_at: nowIso,
+      };
+
+      let { error: updateOrderError } = await admin
         .from("orders")
         .update({
-          payment_status: "paid",
-          payment_gateway_payment_id: body.razorpay_payment_id.trim(),
-          tracking_status: "confirmed",
-          updated_at: nowIso,
+          ...baseUpdate,
+          advance_paid_inr: advancePaid,
+          cod_balance_inr: codBalance,
         })
         .eq("id", existingOrder.id);
+
+      if (
+        updateOrderError &&
+        (updateOrderError.code === "PGRST204" ||
+          updateOrderError.code === "42703" ||
+          updateOrderError.message.includes("advance_paid_inr") ||
+          updateOrderError.message.includes("cod_balance_inr"))
+      ) {
+        const retry = await admin
+          .from("orders")
+          .update(baseUpdate)
+          .eq("id", existingOrder.id);
+        updateOrderError = retry.error;
+      }
 
       if (updateOrderError) {
         return NextResponse.json(
@@ -94,8 +120,12 @@ export async function POST(request: Request) {
       await admin.from("order_tracking_events").insert({
         order_id: existingOrder.id,
         status: "confirmed",
-        title: "Payment Confirmed",
-        description: `Payment verified (${body.razorpay_payment_id.trim()}).`,
+        title: isPartialCod
+          ? `Partial COD Confirmed (${formatINR(advancePaid)} Token Paid)`
+          : "Payment Confirmed",
+        description: isPartialCod
+          ? `Advance token ${formatINR(advancePaid)} verified (${body.razorpay_payment_id.trim()}). Balance ${formatINR(codBalance)} payable on delivery.`
+          : `Payment verified (${body.razorpay_payment_id.trim()}).`,
         location: "Razorpay",
       });
 

@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCurrentUserSummary } from "@/lib/auth-server";
-import { getLocalOrders, updateLocalOrderTracking } from "@/lib/demo-store";
+import {
+  deleteLocalOrder,
+  getLocalOrders,
+  updateLocalOrderTracking,
+} from "@/lib/demo-store";
 import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/env";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import type { TrackingStatus } from "@/types";
@@ -124,6 +128,47 @@ export async function PATCH(request: Request) {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Update failed." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  const allowed = await ensureAdmin();
+  if (!allowed) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+  }
+
+  try {
+    const body = (await request.json()) as { orderId?: string };
+    if (!body.orderId) {
+      return NextResponse.json(
+        { error: "orderId is required." },
+        { status: 400 }
+      );
+    }
+
+    if (!isSupabaseAdminConfigured()) {
+      const deleted = deleteLocalOrder(body.orderId);
+      return deleted
+        ? NextResponse.json({ deleted: true })
+        : NextResponse.json({ error: "Order not found." }, { status: 404 });
+    }
+
+    const admin = createAdminSupabase()!;
+    const { error } = await admin
+      .from("orders")
+      .delete()
+      .eq("id", body.orderId);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Delete failed." },
       { status: 500 }
     );
   }

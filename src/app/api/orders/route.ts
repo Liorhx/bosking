@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCatalogProducts, getUserOrders } from "@/lib/catalog";
-import { STANDARD_SHIPPING_FEE_INR } from "@/lib/constants";
+import {
+  PARTIAL_COD_ADVANCE_INR,
+  STANDARD_SHIPPING_FEE_INR,
+} from "@/lib/constants";
 import { createLocalOrder, getLocalProducts } from "@/lib/demo-store";
 import {
   calculateCouponDiscount,
@@ -209,8 +212,15 @@ export async function POST(request: Request) {
       appliedCouponCode = coupon.code;
     }
 
+    const paymentMethod: PaymentMethod =
+      body.paymentMethod === "partial_cod" ? "partial_cod" : "razorpay";
     const shippingFee = STANDARD_SHIPPING_FEE_INR;
     const total = Math.max(1, subtotal - discountInr) + shippingFee;
+    const payableNowInr =
+      paymentMethod === "partial_cod"
+        ? Math.min(PARTIAL_COD_ADVANCE_INR, total)
+        : total;
+    const codBalanceInr = Math.max(0, total - payableNowInr);
     const orderNumber = generateOrderNumber();
 
     // Determine logged-in user if Supabase auth is active
@@ -237,11 +247,14 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        amount: total * 100,
+        amount: payableNowInr * 100,
         currency: "INR",
         receipt: orderNumber,
         notes: {
           order_number: orderNumber,
+          payment_method: paymentMethod,
+          advance_inr: payableNowInr,
+          cod_balance_inr: codBalanceInr,
           customer_email: body.customerEmail.trim(),
           customer_phone: body.customerPhone.trim(),
         },
@@ -260,12 +273,11 @@ export async function POST(request: Request) {
     const gatewayOrderId = rzData.id;
     const razorpayKeyId = keyId;
 
-    const paymentMethod: PaymentMethod = "razorpay";
     const paymentStatus = "pending";
 
     // Persist in Supabase if configured with Service Role
     if (admin) {
-      const orderPayload: Record<string, unknown> = {
+      const baseOrderPayload: Record<string, unknown> = {
         order_number: orderNumber,
         user_id: userId,
         customer_email: body.customerEmail.trim().toLowerCase(),
@@ -283,20 +295,51 @@ export async function POST(request: Request) {
       };
 
       if (discountInr > 0 && appliedCouponCode) {
-        orderPayload.discount_inr = discountInr;
-        orderPayload.coupon_code = appliedCouponCode;
+        baseOrderPayload.discount_inr = discountInr;
+        baseOrderPayload.coupon_code = appliedCouponCode;
       }
 
-      const { data: insertedOrder, error: orderError } = await admin
+      const extendedOrderPayload: Record<string, unknown> = {
+        ...baseOrderPayload,
+        advance_paid_inr: 0,
+        cod_balance_inr: codBalanceInr,
+      };
+
+      let { data: insertedOrder, error: orderError } = await admin
         .from("orders")
-        .insert(orderPayload)
+        .insert(extendedOrderPayload)
         .select("*")
         .single();
 
+      // Graceful fallback if advance_paid_inr / cod_balance_inr columns haven't been migrated yet
+      if (
+        orderError &&
+        (orderError.code === "PGRST204" ||
+          orderError.code === "42703" ||
+          orderError.message.includes("advance_paid_inr") ||
+          orderError.message.includes("cod_balance_inr"))
+      ) {
+        const retry = await admin
+          .from("orders")
+          .insert(baseOrderPayload)
+          .select("*")
+          .single();
+        insertedOrder = retry.data;
+        orderError = retry.error;
+      }
+
       if (orderError || !insertedOrder) {
+        const msg = orderError?.message || "Failed to save order.";
+        const isCheckConstraint =
+          msg.includes("orders_payment_method_check") ||
+          orderError?.code === "23514";
         return NextResponse.json(
-          { error: orderError?.message || "Failed to save order." },
-          { status: 500 }
+          {
+            error: isCheckConstraint
+              ? "Partial COD requires updating public.orders in Supabase. Run the updated supabase/schema.sql in Supabase Dashboard -> SQL Editor."
+              : msg,
+          },
+          { status: isCheckConstraint ? 503 : 500 }
         );
       }
 
@@ -326,7 +369,10 @@ export async function POST(request: Request) {
           order_id: insertedOrder.id,
           status: "placed",
           title: "Order Created",
-          description: `Order ${orderNumber} created. Awaiting payment.`,
+          description:
+            paymentMethod === "partial_cod"
+              ? `Partial COD order ${orderNumber} created. Awaiting ₹${payableNowInr} advance token.`
+              : `Order ${orderNumber} created. Awaiting payment.`,
           location: "Boskin Store",
         });
 
@@ -344,7 +390,7 @@ export async function POST(request: Request) {
         order_number: orderNumber,
         gateway: "razorpay",
         razorpay_order_id: gatewayOrderId,
-        amount_paise: total * 100,
+        amount_paise: payableNowInr * 100,
         currency: "INR",
         status: "created",
       });
@@ -367,6 +413,9 @@ export async function POST(request: Request) {
         order: insertedOrder,
         orderNumber,
         totalInr: total,
+        payableNowInr,
+        codBalanceInr,
+        paymentMethod,
         gateway: {
           mode: paymentMethod,
           razorpayOrderId: gatewayOrderId,
@@ -387,6 +436,8 @@ export async function POST(request: Request) {
       payment_method: paymentMethod,
       payment_status: paymentStatus,
       payment_gateway_order_id: gatewayOrderId,
+      advance_paid_inr: 0,
+      cod_balance_inr: codBalanceInr,
       subtotal_inr: subtotal,
       discount_inr: discountInr,
       coupon_code: appliedCouponCode,
@@ -401,7 +452,10 @@ export async function POST(request: Request) {
           id: `evt-${Date.now()}`,
           status: "placed",
           title: "Order Created",
-          description: `Order ${orderNumber} created. Awaiting payment.`,
+          description:
+            paymentMethod === "partial_cod"
+              ? `Partial COD order ${orderNumber} created. Awaiting ₹${payableNowInr} advance token.`
+              : `Order ${orderNumber} created. Awaiting payment.`,
           location: "Boskin Store",
           created_at: new Date().toISOString(),
         },
@@ -418,6 +472,9 @@ export async function POST(request: Request) {
       order: localOrder,
       orderNumber,
       totalInr: total,
+      payableNowInr,
+      codBalanceInr,
+      paymentMethod,
       gateway: {
         mode: paymentMethod,
         razorpayOrderId: gatewayOrderId,

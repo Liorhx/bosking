@@ -1,5 +1,6 @@
 import { AdminClient } from "@/components/AdminClient";
 import { getCurrentUserSummary } from "@/lib/auth-server";
+import { isSupabaseAdminConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export default async function AdminPage() {
   return (
     <AdminClient
       isAuthorized={isAuthorized}
-      isLiveSupabase={true}
+      isLiveSupabase={isSupabaseAdminConfigured()}
     />
   );
 }

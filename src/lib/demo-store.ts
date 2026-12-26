@@ -395,6 +395,10 @@ export function getLocalProducts(): Product[] {
   return readLocalStore().products.filter((p) => p.is_active);
 }
 
+export function getAllLocalProducts(): Product[] {
+  return readLocalStore().products;
+}
+
 export function getLocalProductBySlug(slug: string): Product | null {
   return readLocalStore().products.find((p) => p.slug === slug) ?? null;
 }
@@ -488,11 +492,79 @@ export function updateLocalOrderTracking(params: {
   return updated;
 }
 
+export function deleteLocalOrder(orderId: string): boolean {
+  const store = readLocalStore();
+  const next = store.orders.filter((o) => o.id !== orderId);
+  if (next.length === store.orders.length) return false;
+  store.orders = next;
+  writeLocalStore(store);
+  return true;
+}
+
 export function addLocalProduct(product: Product): Product {
   const store = readLocalStore();
   store.products.unshift(product);
   writeLocalStore(store);
   return product;
+}
+
+export function updateLocalProduct(params: {
+  id: string;
+  name?: string;
+  subtitle?: string;
+  category?: string;
+  concentration?: string;
+  longevity?: string;
+  image_url?: string;
+  is_active?: boolean;
+  variants?: Array<{
+    id: string;
+    price_inr?: number;
+    compare_at_inr?: number | null;
+    stock?: number;
+  }>;
+}): Product | null {
+  const store = readLocalStore();
+  const idx = store.products.findIndex((p) => p.id === params.id);
+  if (idx === -1) return null;
+  const existing = store.products[idx];
+  const updatedVariants = existing.variants.map((v) => {
+    const patch = params.variants?.find((pv) => pv.id === v.id);
+    if (!patch) return v;
+    return {
+      ...v,
+      price_inr: patch.price_inr ?? v.price_inr,
+      compare_at_inr:
+        patch.compare_at_inr !== undefined
+          ? patch.compare_at_inr
+          : v.compare_at_inr,
+      stock: patch.stock ?? v.stock,
+    };
+  });
+
+  const updated: Product = {
+    ...existing,
+    name: params.name ?? existing.name,
+    subtitle: params.subtitle ?? existing.subtitle,
+    category: params.category ?? existing.category,
+    concentration: params.concentration ?? existing.concentration,
+    longevity: params.longevity ?? existing.longevity,
+    image_url: params.image_url ?? existing.image_url,
+    is_active: params.is_active ?? existing.is_active,
+    variants: updatedVariants,
+  };
+  store.products[idx] = updated;
+  writeLocalStore(store);
+  return updated;
+}
+
+export function deleteLocalProduct(id: string): boolean {
+  const store = readLocalStore();
+  const next = store.products.filter((p) => p.id !== id);
+  if (next.length === store.products.length) return false;
+  store.products = next;
+  writeLocalStore(store);
+  return true;
 }
 
 export function verifyLocalBatch(batchCode: string): ProductBatch | null {
@@ -535,6 +607,20 @@ export function toggleLocalCoupon(id: string, isActive: boolean): Coupon | null 
   const idx = list.findIndex((c) => c.id === id);
   if (idx === -1) return null;
   list[idx] = { ...list[idx], is_active: isActive };
+  store.coupons = list;
+  writeLocalStore(store);
+  return list[idx];
+}
+
+export function updateLocalCoupon(
+  id: string,
+  patch: Partial<Coupon>
+): Coupon | null {
+  const store = readLocalStore();
+  const list = store.coupons ?? [];
+  const idx = list.findIndex((c) => c.id === id);
+  if (idx === -1) return null;
+  list[idx] = { ...list[idx], ...patch };
   store.coupons = list;
   writeLocalStore(store);
   return list[idx];

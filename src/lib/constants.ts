@@ -1,6 +1,7 @@
 import type { TrackingStatus } from "@/types";
 
 export const STANDARD_SHIPPING_FEE_INR = 99;
+export const PARTIAL_COD_ADVANCE_INR = 99;
 
 export const SUPPORT_EMAIL = "care@boskin.in";
 
@@ -10,6 +11,43 @@ export function formatINR(amount: number): string {
     currency: "INR",
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+export function getOrderPaymentSplit(order: {
+  payment_method: string;
+  payment_status: string;
+  total_inr: number;
+  advance_paid_inr?: number | null;
+  cod_balance_inr?: number | null;
+}): {
+  isPartialCod: boolean;
+  paidOnlineInr: number;
+  codBalanceInr: number;
+} {
+  const isPartialCod = order.payment_method === "partial_cod";
+  if (!isPartialCod) {
+    return {
+      isPartialCod: false,
+      paidOnlineInr: order.payment_status === "paid" ? order.total_inr : 0,
+      codBalanceInr: 0,
+    };
+  }
+  const advanceTarget = Math.min(PARTIAL_COD_ADVANCE_INR, order.total_inr);
+  const paidOnlineInr =
+    order.payment_status === "paid"
+      ? order.advance_paid_inr && order.advance_paid_inr > 0
+        ? order.advance_paid_inr
+        : advanceTarget
+      : 0;
+  const codBalanceInr =
+    order.cod_balance_inr != null && order.cod_balance_inr >= 0
+      ? order.cod_balance_inr
+      : Math.max(0, order.total_inr - advanceTarget);
+  return {
+    isPartialCod: true,
+    paidOnlineInr,
+    codBalanceInr,
+  };
 }
 
 export const TRACKING_STEPS: {

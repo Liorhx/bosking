@@ -5,6 +5,7 @@ import {
   listCoupons,
   removeCoupon,
   toggleCoupon,
+  updateCoupon,
 } from "@/lib/coupons";
 import type { DiscountType } from "@/types";
 
@@ -40,6 +41,8 @@ export async function POST(request: Request) {
       discountValue?: number;
       minOrderInr?: number;
       maxDiscountInr?: number | null;
+      maxUses?: number | null;
+      expiresAt?: string | null;
     };
 
     const discountType: DiscountType =
@@ -51,6 +54,8 @@ export async function POST(request: Request) {
       discountValue: Number(body.discountValue || 0),
       minOrderInr: Number(body.minOrderInr || 0),
       maxDiscountInr: body.maxDiscountInr ? Number(body.maxDiscountInr) : null,
+      maxUses: body.maxUses ? Number(body.maxUses) : null,
+      expiresAt: body.expiresAt || null,
     });
 
     if (result.error || !result.coupon) {
@@ -81,6 +86,12 @@ export async function PATCH(request: Request) {
     const body = (await request.json()) as {
       id?: string;
       isActive?: boolean;
+      discountType?: DiscountType;
+      discountValue?: number;
+      minOrderInr?: number;
+      maxDiscountInr?: number | null;
+      maxUses?: number | null;
+      expiresAt?: string | null;
     };
 
     if (!body.id) {
@@ -90,7 +101,27 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const result = await toggleCoupon(body.id, Boolean(body.isActive));
+    const hasFieldEdits =
+      body.discountType !== undefined ||
+      body.discountValue !== undefined ||
+      body.minOrderInr !== undefined ||
+      body.maxDiscountInr !== undefined ||
+      body.maxUses !== undefined ||
+      body.expiresAt !== undefined;
+
+    const result = hasFieldEdits
+      ? await updateCoupon({
+          id: body.id,
+          isActive: body.isActive,
+          discountType: body.discountType,
+          discountValue: body.discountValue,
+          minOrderInr: body.minOrderInr,
+          maxDiscountInr: body.maxDiscountInr,
+          maxUses: body.maxUses,
+          expiresAt: body.expiresAt,
+        })
+      : await toggleCoupon(body.id, Boolean(body.isActive));
+
     if (result.error || !result.coupon) {
       return NextResponse.json(
         { error: result.error || "Coupon not found." },

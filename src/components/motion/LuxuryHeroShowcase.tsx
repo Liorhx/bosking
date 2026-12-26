@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Crosshair } from "lucide-react";
 import { AmbientAura } from "@/components/motion/AmbientAura";
@@ -12,31 +12,80 @@ import {
   LivingShimmerPill,
   Tilt3DCard,
 } from "@/components/motion/MotionPrimitives";
-import { getScentTheme } from "@/lib/scent-themes";
+import { getScentTheme, resolveVariantImageUrl } from "@/lib/scent-themes";
 import type { Product } from "@/types";
 
+interface HeroSlide {
+  key: string;
+  product: Product;
+  sizeMl: string;
+  imageUrl: string;
+}
+
 export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
-  const showcaseList = products
-    .filter((p) => p.slug !== "boskin-trio-collection")
-    .slice(0, 4);
+  const slides = useMemo(() => {
+    const base = products
+      .filter((p) => p.slug !== "boskin-trio-collection")
+      .slice(0, 4);
+
+    const list30: HeroSlide[] = [];
+    const list50: HeroSlide[] = [];
+
+    for (const p of base) {
+      const v30 = p.variants?.find((v) => v.size_ml.toLowerCase() === "30ml");
+      if (v30) {
+        list30.push({
+          key: `${p.id}-30ml`,
+          product: p,
+          sizeMl: v30.size_ml,
+          imageUrl: resolveVariantImageUrl(
+            p.slug,
+            v30.size_ml,
+            p.image_url,
+            v30.image_url
+          ),
+        });
+      }
+
+      const v50 =
+        p.variants?.find((v) => v.size_ml.toLowerCase() === "50ml") ||
+        p.variants?.[0];
+      if (v50) {
+        list50.push({
+          key: `${p.id}-${v50.size_ml}`,
+          product: p,
+          sizeMl: v50.size_ml,
+          imageUrl: resolveVariantImageUrl(
+            p.slug,
+            v50.size_ml,
+            p.image_url,
+            v50.image_url
+          ),
+        });
+      }
+    }
+
+    return [...list30, ...list50];
+  }, [products]);
+
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const [shotTrigger, setShotTrigger] = useState(0);
 
   useEffect(() => {
-    if (paused || showcaseList.length <= 1) return;
+    if (paused || slides.length <= 1) return;
     const id = window.setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % showcaseList.length);
+      setActiveIdx((prev) => (prev + 1) % slides.length);
       setShotTrigger((c) => c + 1);
-    }, 6500);
+    }, 4500);
     return () => window.clearInterval(id);
-  }, [paused, showcaseList.length]);
+  }, [paused, slides.length]);
 
-  const active = showcaseList[activeIdx] || showcaseList[0];
-  if (!active) return null;
+  const activeSlide = slides[activeIdx] || slides[0];
+  if (!activeSlide) return null;
 
+  const active = activeSlide.product;
   const theme = getScentTheme(active.slug);
-  const primaryVariant = active.variants[0];
 
   return (
     <section
@@ -144,7 +193,7 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
 
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={active.id}
+                  key={activeSlide.key}
                   initial={{ scale: 0.94, x: 10 }}
                   animate={{
                     scale: [0.97, 1.025, 0.99, 1.01, 1],
@@ -155,7 +204,7 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
                 >
                   <Tilt3DCard intensity={10} floatIdle className="rounded-2xl">
                     <Link
-                      href={`/products/${active.slug}`}
+                      href={`/products/${active.slug}?size=${encodeURIComponent(activeSlide.sizeMl)}`}
                       style={{ borderColor: theme.borderHex }}
                       className="group relative block overflow-hidden rounded-2xl border bg-[#141210] shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
                     >
@@ -178,8 +227,8 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
                       />
 
                       <Image
-                        src={active.image_url}
-                        alt={active.name}
+                        src={activeSlide.imageUrl}
+                        alt={`${active.name} ${activeSlide.sizeMl}`}
                         width={720}
                         height={720}
                         sizes="(max-width: 640px) 205px, (max-width: 1024px) 260px, 360px"
@@ -195,17 +244,15 @@ export function LuxuryHeroShowcase({ products }: { products: Product[] }) {
                         >
                           {active.name}
                         </p>
-                        {primaryVariant && (
-                          <span
-                            style={{
-                              backgroundColor: theme.badgeBg,
-                              color: theme.lightHex,
-                            }}
-                            className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                          >
-                            {primaryVariant.size_ml} · 30%–40% OIL
-                          </span>
-                        )}
+                        <span
+                          style={{
+                            backgroundColor: theme.badgeBg,
+                            color: theme.lightHex,
+                          }}
+                          className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                        >
+                          {activeSlide.sizeMl} · 30%–40% OIL
+                        </span>
                       </div>
                     </Link>
                   </Tilt3DCard>

@@ -7,7 +7,7 @@ export type TrackingStatus =
   | "delivered"
   | "cancelled";
 
-export type PaymentMethod = "razorpay";
+export type PaymentMethod = "razorpay" | "partial_cod";
 export type PaymentStatus = "pending" | "paid" | "failed";
 export type DiscountType = "percent" | "flat";
 
@@ -18,9 +18,25 @@ export interface Coupon {
   discount_value: number;
   min_order_inr: number;
   max_discount_inr: number | null;
+  max_uses?: number | null;
+  expires_at?: string | null;
   is_active: boolean;
   used_count: number;
   created_at: string;
+}
+
+export interface CustomerProfile {
+  id: string;
+  email: string;
+  full_name: string | null;
+  phone: string | null;
+  avatar_url?: string | null;
+  role: "customer" | "admin";
+  default_address?: ShippingAddress | null;
+  last_login_at?: string | null;
+  created_at?: string | null;
+  orders_count?: number;
+  total_spent_inr?: number;
 }
 
 export interface ProductVariant {
@@ -94,6 +110,8 @@ export interface Order {
   payment_status: PaymentStatus;
   payment_gateway_order_id?: string | null;
   payment_gateway_payment_id?: string | null;
+  advance_paid_inr?: number;
+  cod_balance_inr?: number;
   subtotal_inr: number;
   discount_inr?: number;
   coupon_code?: string | null;

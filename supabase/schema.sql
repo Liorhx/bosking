@@ -124,10 +124,12 @@ create table if not exists public.orders (
   customer_name text not null,
   customer_phone text not null,
   shipping_address jsonb not null,
-  payment_method text not null default 'razorpay' check (payment_method in ('razorpay')),
+  payment_method text not null default 'razorpay' check (payment_method in ('razorpay', 'partial_cod')),
   payment_status text not null default 'pending' check (payment_status in ('pending', 'paid', 'failed')),
   payment_gateway_order_id text,
   payment_gateway_payment_id text,
+  advance_paid_inr integer not null default 0,
+  cod_balance_inr integer not null default 0,
   subtotal_inr integer not null,
   discount_inr integer not null default 0,
   coupon_code text,
@@ -191,13 +193,21 @@ create table if not exists public.coupons (
   discount_value integer not null check (discount_value > 0),
   min_order_inr integer not null default 0,
   max_discount_inr integer,
+  max_uses integer,
+  expires_at timestamptz,
   is_active boolean not null default true,
   used_count integer not null default 0,
   created_at timestamptz not null default now()
 );
 
+alter table public.coupons add column if not exists max_uses integer;
+alter table public.coupons add column if not exists expires_at timestamptz;
 alter table public.orders add column if not exists discount_inr integer not null default 0;
 alter table public.orders add column if not exists coupon_code text;
+alter table public.orders drop constraint if exists orders_payment_method_check;
+alter table public.orders add constraint orders_payment_method_check check (payment_method in ('razorpay', 'partial_cod'));
+alter table public.orders add column if not exists advance_paid_inr integer not null default 0;
+alter table public.orders add column if not exists cod_balance_inr integer not null default 0;
 
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS)
