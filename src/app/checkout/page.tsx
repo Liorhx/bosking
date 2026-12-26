@@ -250,6 +250,25 @@ export default function CheckoutPage() {
             ? `Order ${orderNumber} · ${formatINR(chargeNowInr)} COD Token`
             : `Order ${orderNumber}`,
         order_id: data.gateway.razorpayOrderId,
+        config: {
+          display: {
+            blocks: {
+              all_methods: {
+                name: "Choose a Payment Method",
+                instruments: [
+                  { method: "upi" },
+                  { method: "card" },
+                  { method: "netbanking" },
+                  { method: "wallet" },
+                ],
+              },
+            },
+            sequence: ["block.all_methods"],
+            preferences: {
+              show_default_blocks: false,
+            },
+          },
+        },
         prefill: {
           name: customerName,
           email: customerEmail,
