@@ -71,6 +71,7 @@ async function SuggestedSectionStream() {
           products={products}
           eyebrow="Suggested Products"
           heading="Explore All Signature Scents"
+          splitBySize={false}
         />
       </div>
       <TrioBundleBuilder products={products} />

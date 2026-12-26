@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Clock, Crown, ShieldCheck, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
@@ -14,10 +14,21 @@ import type { Product } from "@/types";
 export function ProductDetailClient({ product }: { product: Product }) {
   const router = useRouter();
   const { addItem } = useCart();
+  const variants = useMemo(() => product.variants || [], [product.variants]);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [qty, setQty] = useState(1);
 
-  const variants = product.variants || [];
+  useEffect(() => {
+    const requestedSize = new URLSearchParams(window.location.search).get("size");
+    if (!requestedSize) return;
+    const matchIdx = variants.findIndex(
+      (v) => v.size_ml.toLowerCase() === requestedSize.trim().toLowerCase()
+    );
+    if (matchIdx >= 0) {
+      const id = window.setTimeout(() => setSelectedIdx(matchIdx), 0);
+      return () => window.clearTimeout(id);
+    }
+  }, [variants]);
   const activeVariant = variants[selectedIdx] || variants[0];
   const theme = getScentTheme(product.slug);
 

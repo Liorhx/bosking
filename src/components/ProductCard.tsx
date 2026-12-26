@@ -15,18 +15,28 @@ import type { Product } from "@/types";
 export function ProductCard({
   product,
   index = 0,
+  defaultSizeMl,
 }: {
   product: Product;
   index?: number;
+  defaultSizeMl?: string;
 }) {
   const router = useRouter();
   const { addItem } = useCart();
   const variants = product.variants || [];
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [selectedIdx, setSelectedIdx] = useState(() => {
+    if (!defaultSizeMl) return 0;
+    const found = variants.findIndex(
+      (v) => v.size_ml.toLowerCase() === defaultSizeMl.toLowerCase()
+    );
+    return found >= 0 ? found : 0;
+  });
   const activeVariant = variants[selectedIdx] || variants[0];
   const theme = getScentTheme(product.slug);
 
   if (!activeVariant) return null;
+
+  const productHref = `/products/${product.slug}?size=${encodeURIComponent(activeVariant.size_ml)}`;
 
   const activeImageUrl = resolveVariantImageUrl(
     product.slug,
@@ -63,7 +73,7 @@ export function ProductCard({
           className="group flex h-full flex-col overflow-hidden rounded-2xl border bg-[#141210] shadow-[0_14px_35px_rgba(0,0,0,0.45)] transition hover:shadow-[0_20px_45px_rgba(0,0,0,0.65)]"
         >
           <Link
-            href={`/products/${product.slug}`}
+            href={productHref}
             className="relative block aspect-square overflow-hidden bg-[#0e0c0a] transition active:scale-[0.98] active:opacity-80"
           >
             <Image
@@ -79,7 +89,7 @@ export function ProductCard({
 
           <div className="flex flex-1 flex-col p-3 sm:p-4">
             <Link
-              href={`/products/${product.slug}`}
+              href={productHref}
               style={{ color: theme.lightHex }}
               className="text-sm font-bold uppercase tracking-wide transition hover:brightness-110 active:opacity-75 sm:text-lg"
             >
