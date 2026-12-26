@@ -423,7 +423,10 @@ join (values
   ('boskin-venom', '30ml', 'BSK-VN-30', 599, 1499, 45),
   ('boskin-royal', '50ml', 'BSK-RY-50', 799, 1999, 36),
   ('boskin-royal', '30ml', 'BSK-RY-30', 599, 1499, 40),
-  ('boskin-trio-collection', '3 × 50ml', 'BSK-TRIO-150', 1899, 5997, 100)
+  ('boskin-trio-collection', '3 × 50ml', 'BSK-TRIO-150', 1899, 5997, 100),
+  ('boskin-trio-collection', '4 × 50ml', 'BSK-QUAD-200', 2099, 7996, 100),
+  ('boskin-trio-collection', '3 × 30ml', 'BSK-TRIO-90', 1499, 4497, 100),
+  ('boskin-trio-collection', '4 × 30ml', 'BSK-QUAD-120', 1799, 5996, 100)
 ) as v(slug, size_ml, sku, price_inr, compare_at_inr, stock)
   on p.slug = v.slug
 on conflict (sku) do update

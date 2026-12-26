@@ -91,7 +91,7 @@ export default function HomePage() {
     email: SUPPORT_EMAIL,
     telephone: SUPPORT_PHONE_DISPLAY,
     image: `${siteUrl}/perfumes/boskin-sniper.webp`,
-    priceRange: "₹599 - ₹1,899",
+    priceRange: "₹599 - ₹2,099",
   };
 
   return (

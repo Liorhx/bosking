@@ -93,7 +93,7 @@ export function Navbar() {
             href="/#trio-collection"
             className="transition hover:text-[#ead09a]"
           >
-            Build 3-Pack
+            Combos
           </Link>
           <Link
             href="/bulk-order"
@@ -199,7 +199,7 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className="py-1 hover:text-[#ead09a]"
               >
-                Build 3-Pack
+                Combos
               </Link>
               <Link
                 href="/bulk-order"

@@ -155,9 +155,15 @@ export async function POST(request: Request) {
             localCatalog.find((p) => p.slug === fallbackSlug)
           : undefined);
 
+      const selectedSizePrefix = (item.selectedScents || "")
+        .split(" (")[0]
+        ?.trim();
       const variant =
         product?.variants.find((v) => v.id === item.variantId) ||
         product?.variants.find((v) => v.size_ml === item.selectedScents) ||
+        (selectedSizePrefix
+          ? product?.variants.find((v) => v.size_ml === selectedSizePrefix)
+          : undefined) ||
         product?.variants[0];
 
       if (!product || !variant) {

@@ -8,8 +8,21 @@ import { Check, Crown, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { LUXURY_EASE } from "@/components/motion/MotionPrimitives";
 import { formatINR } from "@/lib/constants";
-import { getScentTheme } from "@/lib/scent-themes";
+import { getScentTheme, resolveVariantImageUrl } from "@/lib/scent-themes";
 import type { Product } from "@/types";
+
+type PackCount = 3 | 4;
+type BottleSize = "30ml" | "50ml";
+
+const BUNDLE_FALLBACK: Record<
+  `${PackCount}x${BottleSize}`,
+  { price: number; compareAt: number; sizeLabel: string }
+> = {
+  "3x30ml": { price: 1499, compareAt: 4497, sizeLabel: "3 × 30ml" },
+  "4x30ml": { price: 1799, compareAt: 5996, sizeLabel: "4 × 30ml" },
+  "3x50ml": { price: 1899, compareAt: 5997, sizeLabel: "3 × 50ml" },
+  "4x50ml": { price: 2099, compareAt: 7996, sizeLabel: "4 × 50ml" },
+};
 
 export function TrioBundleBuilder({ products }: { products: Product[] }) {
   const router = useRouter();
@@ -25,17 +38,44 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
     [products]
   );
 
+  const [packCount, setPackCount] = useState<PackCount>(3);
+  const [bottleSize, setBottleSize] = useState<BottleSize>("30ml");
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>(() =>
     individualPerfumes.slice(0, 3).map((p) => p.slug)
   );
 
   if (individualPerfumes.length < 3) return null;
 
-  const bundleVariant = bundleProduct?.variants[0];
-  const bundlePrice = bundleVariant?.price_inr ?? 1899;
-  const bundleCompareAt = bundleVariant?.compare_at_inr ?? 5997;
+  const activeKey: `${PackCount}x${BottleSize}` = `${packCount}x${bottleSize}`;
+  const fallbackSpec = BUNDLE_FALLBACK[activeKey];
+  const matchedVariant = bundleProduct?.variants?.find(
+    (v) => v.size_ml === fallbackSpec.sizeLabel
+  );
+
+  const bundlePrice = matchedVariant?.price_inr ?? fallbackSpec.price;
+  const bundleCompareAt =
+    matchedVariant?.compare_at_inr ?? fallbackSpec.compareAt;
+
+  const effectiveSlugs =
+    packCount === 4
+      ? individualPerfumes.map((p) => p.slug)
+      : selectedSlugs.slice(0, 3);
+
+  function handlePackChange(nextCount: PackCount) {
+    setPackCount(nextCount);
+    if (nextCount === 4) {
+      setSelectedSlugs(individualPerfumes.map((p) => p.slug));
+    } else {
+      setSelectedSlugs((prev) =>
+        prev.length >= 3
+          ? prev.slice(0, 3)
+          : individualPerfumes.slice(0, 3).map((p) => p.slug)
+      );
+    }
+  }
 
   function togglePerfume(slug: string) {
+    if (packCount === 4) return;
     setSelectedSlugs((prev) => {
       if (prev.includes(slug)) {
         return prev.filter((s) => s !== slug);
@@ -47,7 +87,7 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
     });
   }
 
-  const chosenPerfumes = selectedSlugs
+  const chosenPerfumes = effectiveSlugs
     .map((slug) => individualPerfumes.find((p) => p.slug === slug))
     .filter((p): p is Product => Boolean(p));
 
@@ -55,28 +95,31 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
     p.name.replace(/^Boskin\s+/i, "")
   );
 
-  const isComplete = selectedSlugs.length === 3;
+  const isComplete = effectiveSlugs.length === packCount;
 
   function buildPayload() {
-    const summaryLabel = `3 × 50ml (${chosenNames.join(" + ")})`;
+    const summaryLabel = `${fallbackSpec.sizeLabel} (${chosenNames.join(" + ")})`;
     return {
-      cartKey: `trio::${selectedSlugs.slice().sort().join("-")}`,
+      cartKey: `bundle::${activeKey}::${effectiveSlugs.slice().sort().join("-")}`,
       productId: bundleProduct?.id || "prod-boskin-trio",
-      variantId: bundleVariant?.id || "var-trio-3x100",
+      variantId: matchedVariant?.id || `var-${activeKey}`,
       slug: bundleProduct?.slug || "boskin-trio-collection",
-      name: "Boskin Trio Collection",
+      name:
+        packCount === 4
+          ? "Boskin All-4 Collection"
+          : "Boskin 3-Bottle Collection",
       sizeMl: summaryLabel,
       priceInr: bundlePrice,
       imageUrl: bundleProduct?.image_url || "/editorial/ingredients-flatlay.jpg",
     };
   }
 
-  function handleAddTrio() {
+  function handleAddCombo() {
     if (!isComplete) return;
     addItem(buildPayload(), 1, true);
   }
 
-  function handleBuyTrioNow() {
+  function handleBuyComboNow() {
     if (!isComplete) return;
     addItem(buildPayload(), 1, false);
     router.push("/checkout");
@@ -93,20 +136,75 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8a46b]/50 bg-[#c8a46b]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#ead09a]">
                 <Crown className="h-3.5 w-3.5 text-[#c8a46b]" />
-                Brand Launch Set · 3 Bottles
+                Brand Launch Set · {packCount} Bottles
               </span>
               <h2 className="mt-2 text-2xl font-bold uppercase tracking-tight text-[#f5efe6] sm:text-4xl">
-                Pick Any 3 of 4 Perfumes
+                {packCount === 4
+                  ? "All 4 Signature Perfumes"
+                  : "Pick Any 3 of 4 Perfumes"}
               </h2>
               <p className="mt-1 text-xs text-[#bfb29d] sm:text-sm">
-                3 × 50ml bottles · Festive gift box
+                {fallbackSpec.sizeLabel} bottles · Festive gift box
               </p>
+
+              {/* Interactive Pack Count & Bottle Size Switchers */}
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                <div className="inline-flex rounded-full border border-[#2a241d] bg-[#0b0a09] p-1">
+                  <button
+                    type="button"
+                    onClick={() => handlePackChange(3)}
+                    className={`rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${
+                      packCount === 3
+                        ? "bg-[#c8a46b] text-[#0b0a09]"
+                        : "text-[#a69984] hover:text-white"
+                    }`}
+                  >
+                    Pick Any 3
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePackChange(4)}
+                    className={`rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${
+                      packCount === 4
+                        ? "bg-[#c8a46b] text-[#0b0a09]"
+                        : "text-[#a69984] hover:text-white"
+                    }`}
+                  >
+                    All 4 Bottles
+                  </button>
+                </div>
+
+                <div className="inline-flex rounded-full border border-[#2a241d] bg-[#0b0a09] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setBottleSize("30ml")}
+                    className={`rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${
+                      bottleSize === "30ml"
+                        ? "bg-[#ead09a] text-[#0b0a09]"
+                        : "text-[#a69984] hover:text-white"
+                    }`}
+                  >
+                    30ml
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBottleSize("50ml")}
+                    className={`rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${
+                      bottleSize === "50ml"
+                        ? "bg-[#ead09a] text-[#0b0a09]"
+                        : "text-[#a69984] hover:text-white"
+                    }`}
+                  >
+                    50ml
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-baseline gap-3 rounded-2xl border border-[#c8a46b]/40 bg-[#0b0a09] px-4 py-2.5 sm:px-5 sm:py-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a69984]">
-                  3 × 50ml Combo Price
+                  {fallbackSpec.sizeLabel} Combo Price
                 </p>
                 <div className="mt-0.5 flex items-baseline gap-2.5">
                   <span className="text-2xl font-bold text-[#ead09a] sm:text-3xl">
@@ -126,15 +224,20 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
           {/* 4 Interactive Bottle Pickers */}
           <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {individualPerfumes.map((perfume, idx) => {
-              const isSelected = selectedSlugs.includes(perfume.slug);
+              const isSelected = effectiveSlugs.includes(perfume.slug);
               const theme = getScentTheme(perfume.slug);
               const shortName = perfume.name.replace(/^Boskin\s+/i, "");
+              const cardImg = resolveVariantImageUrl(
+                perfume.slug,
+                bottleSize,
+                perfume.image_url
+              );
 
               return (
                 <motion.button
                   key={perfume.id}
                   type="button"
-                  whileTap={{ scale: 0.97 }}
+                  whileTap={packCount === 3 ? { scale: 0.97 } : undefined}
                   initial={{ y: 10 }}
                   whileInView={{ y: 0 }}
                   viewport={{ once: true, amount: 0.1 }}
@@ -148,8 +251,8 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
                 >
                   <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#141210]">
                     <Image
-                      src={perfume.image_url}
-                      alt={perfume.name}
+                      src={cardImg}
+                      alt={`${perfume.name} ${bottleSize}`}
                       width={400}
                       height={400}
                       sizes="(max-width: 640px) 44vw, 240px"
@@ -176,27 +279,34 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
                     {shortName}
                   </p>
                   <p className="mt-0.5 line-clamp-1 text-[10px] text-[#a69984] sm:text-xs">
-                    {perfume.subtitle}
+                    {bottleSize} · {perfume.subtitle}
                   </p>
                 </motion.button>
               );
             })}
           </div>
 
-          {/* 3-Slot Tray + Add & Buy Now CTAs */}
+          {/* Slot Tray + Add & Buy Now CTAs */}
           <div className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-[#2a241d] bg-[#0b0a09] p-3.5 sm:flex-row sm:items-center sm:p-4">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
-                {[0, 1, 2].map((slotIdx) => {
+                {Array.from({ length: packCount }).map((_, slotIdx) => {
                   const chosen = chosenPerfumes[slotIdx];
+                  const slotImg = chosen
+                    ? resolveVariantImageUrl(
+                        chosen.slug,
+                        bottleSize,
+                        chosen.image_url
+                      )
+                    : null;
                   return (
                     <div
                       key={slotIdx}
                       className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-lg border border-[#2a241d] bg-[#141210] text-[10px] font-semibold text-[#6d6253]"
                     >
-                      {chosen ? (
+                      {chosen && slotImg ? (
                         <Image
-                          src={chosen.image_url}
+                          src={slotImg}
                           alt={chosen.name}
                           width={44}
                           height={44}
@@ -214,17 +324,17 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
 
               <div>
                 <p className="text-xs font-semibold text-[#f5efe6] sm:text-sm">
-                  {selectedSlugs.length}/3 Selected:{" "}
+                  {effectiveSlugs.length}/{packCount} Selected ({bottleSize}):{" "}
                   <span className="text-[#ead09a]">
                     {chosenNames.length > 0
                       ? chosenNames.join(" + ")
-                      : "Pick 3 scents"}
+                      : `Pick ${packCount} scents`}
                   </span>
                 </p>
                 <p className="mt-0.5 text-[11px] text-[#a69984]">
                   {isComplete
                     ? "Ready for checkout"
-                    : `Pick ${3 - selectedSlugs.length} more bottle(s)`}
+                    : `Pick ${packCount - effectiveSlugs.length} more bottle(s)`}
                 </p>
               </div>
             </div>
@@ -234,7 +344,7 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
                 type="button"
                 disabled={!isComplete}
                 whileTap={isComplete ? { scale: 0.96 } : undefined}
-                onClick={handleAddTrio}
+                onClick={handleAddCombo}
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#c8a46b] px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#ead09a] transition hover:bg-[#c8a46b]/15 disabled:cursor-not-allowed disabled:opacity-45 sm:flex-initial"
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
@@ -245,7 +355,7 @@ export function TrioBundleBuilder({ products }: { products: Product[] }) {
                 type="button"
                 disabled={!isComplete}
                 whileTap={isComplete ? { scale: 0.96 } : undefined}
-                onClick={handleBuyTrioNow}
+                onClick={handleBuyComboNow}
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#c8a46b] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#0b0a09] shadow-lg transition hover:bg-[#ead09a] disabled:cursor-not-allowed disabled:opacity-45 sm:flex-initial"
               >
                 <span>Buy Combo · {formatINR(bundlePrice)}</span>
