@@ -57,22 +57,6 @@ export function Footer() {
                 Boskin Royal
               </Link>
             </li>
-            <li>
-              <Link
-                href="/products/boskin-syndicate"
-                className="hover:text-[#ead09a]"
-              >
-                Boskin Syndicate
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/products/boskin-mirage"
-                className="hover:text-[#ead09a]"
-              >
-                Boskin Mirage
-              </Link>
-            </li>
           </ul>
         </div>
 

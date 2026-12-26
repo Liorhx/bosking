@@ -383,36 +383,6 @@ values
     true
   ),
   (
-    'boskin-syndicate',
-    'Boskin Syndicate',
-    'Aged Oud & Smoked Amber',
-    'Reserve Oud',
-    'Extrait de Parfum (38% Oil)',
-    'Dark, commanding agarwood layered with fiery black pepper, smoked cedar, and molten amber resin built to leave an unmistakable trail.',
-    array['Black Pepper', 'Roasted Nutmeg', 'Bergamot'],
-    array['Aged Agarwood', 'Smoked Cedar', 'Incense'],
-    array['Molten Amber', 'Dark Leather', 'Vetiver'],
-    '48–72 Hours',
-    'Nightlife, Power & Statement',
-    '/perfumes/boskin-syndicate.webp',
-    true
-  ),
-  (
-    'boskin-mirage',
-    'Boskin Mirage',
-    'Spiced Cinnamon & Dates',
-    'Amber Gourmand',
-    'Extrait de Parfum (35% Oil)',
-    'Warm Ceylon cinnamon and caramelized Medjool dates melt into smoky amber candle wax, velvety vanilla, and deep sandalwood.',
-    array['Ceylon Cinnamon', 'Cardamom', 'Saffron'],
-    array['Caramelized Dates', 'Amber Resin', 'Warm Myrrh'],
-    array['Madagascar Vanilla', 'Mysore Sandalwood', 'Tonka Bean'],
-    '48–72 Hours',
-    'Date Night, Evening & Festive',
-    '/perfumes/boskin-mirage.webp',
-    true
-  ),
-  (
     'boskin-trio-collection',
     'Boskin Trio Collection',
     'Pick Any 3 Perfumes Among 4 · 3 × 50ml',
@@ -453,8 +423,6 @@ join (values
   ('boskin-venom', '30ml', 'BSK-VN-30', 599, 1499, 45),
   ('boskin-royal', '50ml', 'BSK-RY-50', 799, 1999, 36),
   ('boskin-royal', '30ml', 'BSK-RY-30', 599, 1499, 40),
-  ('boskin-syndicate', '30ml', 'BSK-SY-30', 599, 1499, 48),
-  ('boskin-mirage', '30ml', 'BSK-MR-30', 599, 1499, 48),
   ('boskin-trio-collection', '3 × 50ml', 'BSK-TRIO-150', 1899, 5997, 100)
 ) as v(slug, size_ml, sku, price_inr, compare_at_inr, stock)
   on p.slug = v.slug

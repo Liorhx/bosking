@@ -5,7 +5,6 @@ import { CartDrawer } from "@/components/CartDrawer";
 import { CartProvider } from "@/components/CartProvider";
 import { Footer } from "@/components/Footer";
 import { NavigationProgressBar } from "@/components/NavigationProgressBar";
-import { ChristmasSnow } from "@/components/motion/ChristmasSnow";
 import { EntranceSparkles } from "@/components/motion/EntranceSparkles";
 import { Navbar } from "@/components/Navbar";
 import { getSeoSiteUrl } from "@/lib/env";
@@ -89,7 +88,6 @@ export default function RootLayout({
           <Suspense fallback={null}>
             <NavigationProgressBar />
           </Suspense>
-          <ChristmasSnow />
           <EntranceSparkles />
           <Navbar />
           <CartDrawer />

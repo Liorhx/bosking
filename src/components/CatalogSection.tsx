@@ -7,8 +7,8 @@ import type { Product } from "@/types";
 
 export function CatalogSection({
   products,
-  eyebrow = "Signature Collection",
-  heading = "Our Signature Scents",
+  eyebrow = "The Quad Collection",
+  heading = "Our 4 Signature Scents",
 }: {
   products: Product[];
   eyebrow?: string;

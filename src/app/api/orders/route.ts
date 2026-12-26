@@ -29,8 +29,6 @@ const FALLBACK_SLUG_MAP: Record<string, string> = {
   "prod-boskin-phantom": "boskin-phantom",
   "prod-boskin-venom": "boskin-venom",
   "prod-boskin-royal": "boskin-royal",
-  "prod-boskin-syndicate": "boskin-syndicate",
-  "prod-boskin-mirage": "boskin-mirage",
   "prod-boskin-trio": "boskin-trio-collection",
 };
 
