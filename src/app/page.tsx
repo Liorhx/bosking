@@ -7,7 +7,7 @@ import { PainPointQuotes } from "@/components/PainPointQuotes";
 import { LuxuryHeroShowcase } from "@/components/motion/LuxuryHeroShowcase";
 import { FadeInUp } from "@/components/motion/MotionPrimitives";
 import { getCatalogProducts } from "@/lib/catalog";
-import { SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from "@/lib/constants";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 import { getSeoSiteUrl } from "@/lib/env";
 
 const TrioBundleBuilder = dynamicImport(
@@ -89,7 +89,6 @@ export default function HomePage() {
     name: "BOSKIN",
     url: siteUrl,
     email: SUPPORT_EMAIL,
-    telephone: SUPPORT_PHONE_DISPLAY,
     image: `${siteUrl}/perfumes/boskin-sniper.webp`,
     priceRange: "₹599 - ₹2,099",
   };

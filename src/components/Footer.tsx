@@ -1,11 +1,6 @@
 import Link from "next/link";
-import { Mail, MessageCircle, Phone } from "lucide-react";
-import {
-  SUPPORT_EMAIL,
-  SUPPORT_PHONE_DISPLAY,
-  SUPPORT_PHONE_RAW,
-  SUPPORT_WHATSAPP_URL,
-} from "@/lib/constants";
+import { Mail } from "lucide-react";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 
 export function Footer() {
   return (
@@ -94,28 +89,15 @@ export function Footer() {
           </h3>
           <div className="mt-2.5 space-y-2 text-xs">
             <a
-              href={`tel:+91${SUPPORT_PHONE_RAW}`}
-              className="flex items-center gap-2 hover:text-[#ead09a]"
-            >
-              <Phone className="h-3.5 w-3.5 text-[#c8a46b]" />
-              <span>{SUPPORT_PHONE_DISPLAY}</span>
-            </a>
-            <a
               href={`mailto:${SUPPORT_EMAIL}`}
               className="flex items-center gap-2 hover:text-[#ead09a]"
             >
               <Mail className="h-3.5 w-3.5 text-[#c8a46b]" />
               <span>{SUPPORT_EMAIL}</span>
             </a>
-            <a
-              href={SUPPORT_WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-950/30 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-950/50"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              Chat on WhatsApp
-            </a>
+            <p className="text-[11px] text-[#7c705f]">
+              Support replies within 24 hours.
+            </p>
           </div>
         </div>
       </div>

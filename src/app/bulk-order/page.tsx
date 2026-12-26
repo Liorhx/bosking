@@ -1,21 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, MessageCircle, Package, Phone, Send } from "lucide-react";
-import {
-  SUPPORT_EMAIL,
-  SUPPORT_PHONE_DISPLAY,
-  SUPPORT_PHONE_RAW,
-  SUPPORT_WHATSAPP_URL,
-} from "@/lib/constants";
+import { Mail, Package, Send } from "lucide-react";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 
 const SCENTS = ["Sniper", "Phantom", "Venom", "Royal", "Mixed Set"];
 
 export default function BulkOrderPage() {
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [quantity, setQuantity] = useState("25–50 Bottles");
-  const [selectedScents, setSelectedScents] = useState<string[]>(["Sniper", "Royal"]);
+  const [selectedScents, setSelectedScents] = useState<string[]>([
+    "Sniper",
+    "Royal",
+  ]);
   const [notes, setNotes] = useState("");
 
   function toggleScent(scent: string) {
@@ -24,12 +22,13 @@ export default function BulkOrderPage() {
     );
   }
 
-  function handleWhatsAppSubmit(e: React.FormEvent) {
+  function handleEmailSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const subject = `Bulk Order Inquiry - ${name || "Boskin"}`;
     const message = [
       "Hi Boskin, I would like a Bulk Order quote:",
       `Name / Company: ${name || "Not provided"}`,
-      `Phone: ${phone || "Not provided"}`,
+      `Reply Email: ${email || "Not provided"}`,
       `Quantity: ${quantity}`,
       `Fragrances: ${selectedScents.join(", ") || "Any"}`,
       notes ? `Notes: ${notes}` : "",
@@ -37,11 +36,9 @@ export default function BulkOrderPage() {
       .filter(Boolean)
       .join("\n");
 
-    window.open(
-      `https://wa.me/91${SUPPORT_PHONE_RAW}?text=${encodeURIComponent(message)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
+    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(message)}`;
   }
 
   return (
@@ -54,14 +51,14 @@ export default function BulkOrderPage() {
           Bulk Orders
         </h1>
         <p className="mt-1.5 max-w-2xl text-xs text-[#a69984] sm:text-sm">
-          Special pricing on orders of 10+ bottles (50ml) for wedding favors,
+          Special pricing on orders of 10+ bottles for wedding favors,
           corporate gifting, and retail partners.
         </p>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
         <form
-          onSubmit={handleWhatsAppSubmit}
+          onSubmit={handleEmailSubmit}
           className="space-y-4 rounded-2xl border border-[#2a241d] bg-[#141210] p-5 sm:p-6 lg:col-span-7"
         >
           <div className="flex items-center gap-2 text-sm font-semibold text-[#ead09a]">
@@ -85,14 +82,14 @@ export default function BulkOrderPage() {
 
             <div>
               <label className="mb-1.5 block text-xs text-[#cbb896]">
-                Phone Number *
+                Email Address *
               </label>
               <input
                 required
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 98765 43210"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
                 className="w-full rounded-xl border border-[#2a241d] bg-[#0b0a09] px-3.5 py-2.5 text-sm text-[#f5efe6] focus:border-[#c8a46b] focus:outline-none"
               />
             </div>
@@ -157,7 +154,7 @@ export default function BulkOrderPage() {
             className="flex w-full items-center justify-center gap-2 rounded-full bg-[#c8a46b] py-3 text-xs font-bold uppercase tracking-[0.18em] text-[#0b0a09] transition hover:bg-[#ead09a]"
           >
             <Send className="h-4 w-4" />
-            Send Inquiry on WhatsApp
+            Send Inquiry via Email
           </button>
         </form>
 
@@ -167,46 +164,24 @@ export default function BulkOrderPage() {
               Direct Bulk Desk
             </h2>
             <p className="mt-1.5 text-xs text-[#a69984]">
-              Need an urgent quote for weddings or corporate gifting? Reach us
-              directly:
+              Need a quote for weddings or corporate gifting? Email our bulk
+              team directly:
             </p>
 
             <div className="mt-4 space-y-3 text-xs">
               <a
-                href={SUPPORT_WHATSAPP_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-950/25 px-4 py-3 font-semibold text-emerald-300 transition hover:bg-emerald-950/45"
-              >
-                <span className="flex items-center gap-2">
-                  <MessageCircle className="h-4 w-4" />
-                  Chat on WhatsApp
-                </span>
-                <span>{SUPPORT_PHONE_DISPLAY}</span>
-              </a>
-
-              <a
-                href={`tel:+91${SUPPORT_PHONE_RAW}`}
-                className="flex items-center justify-between rounded-xl border border-[#2a241d] bg-[#0b0a09] px-4 py-3 text-[#f5efe6] transition hover:border-[#c8a46b]"
-              >
-                <span className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-[#c8a46b]" />
-                  Call Us
-                </span>
-                <span>{SUPPORT_PHONE_DISPLAY}</span>
-              </a>
-
-              <a
                 href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
                   "Bulk Order Inquiry - Boskin"
                 )}`}
-                className="flex items-center justify-between rounded-xl border border-[#2a241d] bg-[#0b0a09] px-4 py-3 text-[#f5efe6] transition hover:border-[#c8a46b]"
+                className="flex items-center justify-between rounded-xl border border-[#c8a46b]/40 bg-[#0b0a09] px-4 py-3 text-[#f5efe6] transition hover:border-[#c8a46b]"
               >
                 <span className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-[#c8a46b]" />
                   Email
                 </span>
-                <span>{SUPPORT_EMAIL}</span>
+                <span className="font-medium text-[#ead09a]">
+                  {SUPPORT_EMAIL}
+                </span>
               </a>
             </div>
           </div>
