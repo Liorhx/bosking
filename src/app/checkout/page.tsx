@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  Banknote,
   CheckCircle2,
   ChevronDown,
+  CreditCard,
   Lock,
   Phone,
   ShoppingBag,
@@ -14,7 +16,11 @@ import {
   X,
 } from "lucide-react";
 import { getCartItemKey, useCart } from "@/components/CartProvider";
-import { STANDARD_SHIPPING_FEE_INR, formatINR } from "@/lib/constants";
+import {
+  PARTIAL_COD_ADVANCE_INR,
+  STANDARD_SHIPPING_FEE_INR,
+  formatINR,
+} from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import type { PaymentMethod } from "@/types";
 
@@ -52,7 +58,7 @@ export default function CheckoutPage() {
   const [city, setCity] = useState("");
   const [stateName, setStateName] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const paymentMethod: PaymentMethod = "razorpay";
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("razorpay");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [showMobileSummary, setShowMobileSummary] = useState(false);
@@ -116,6 +122,11 @@ export default function CheckoutPage() {
   const discountInr = appliedCoupon?.discountInr ?? 0;
   const shippingFee = subtotalInr === 0 ? 0 : STANDARD_SHIPPING_FEE_INR;
   const totalInr = Math.max(1, subtotalInr - discountInr) + shippingFee;
+  const payableNowInr =
+    paymentMethod === "partial_cod"
+      ? Math.min(PARTIAL_COD_ADVANCE_INR, totalInr)
+      : totalInr;
+  const codBalanceInr = Math.max(0, totalInr - payableNowInr);
 
   async function handleApplyCoupon(e?: React.FormEvent) {
     if (e) e.preventDefault();
@@ -198,6 +209,8 @@ export default function CheckoutPage() {
         error?: string;
         orderNumber?: string;
         totalInr?: number;
+        payableNowInr?: number;
+        codBalanceInr?: number;
         gateway?: {
           mode: PaymentMethod;
           razorpayOrderId: string | null;
@@ -212,6 +225,7 @@ export default function CheckoutPage() {
       }
 
       const orderNumber = data.orderNumber;
+      const chargeNowInr = data.payableNowInr || payableNowInr;
 
       if (!data.gateway?.razorpayOrderId || !data.gateway?.razorpayKeyId) {
         setError("Razorpay order could not be initialized.");
@@ -228,10 +242,13 @@ export default function CheckoutPage() {
 
       const rzp = new window.Razorpay({
         key: data.gateway.razorpayKeyId,
-        amount: (data.totalInr || totalInr) * 100,
+        amount: chargeNowInr * 100,
         currency: "INR",
         name: "BOSKIN PERFUMES",
-        description: `Order ${orderNumber}`,
+        description:
+          paymentMethod === "partial_cod"
+            ? `Order ${orderNumber} · ${formatINR(chargeNowInr)} COD Token`
+            : `Order ${orderNumber}`,
         order_id: data.gateway.razorpayOrderId,
         prefill: {
           name: customerName,
@@ -320,7 +337,9 @@ export default function CheckoutPage() {
             {items.reduce((s, i) => s + i.quantity, 0)})
           </span>
           <span className="flex items-center gap-1.5 text-sm font-bold">
-            {formatINR(totalInr)}
+            {paymentMethod === "partial_cod"
+              ? `${formatINR(payableNowInr)} now`
+              : formatINR(totalInr)}
             <ChevronDown
               className={`h-4 w-4 transition-transform ${
                 showMobileSummary ? "rotate-180" : ""
@@ -356,6 +375,18 @@ export default function CheckoutPage() {
                 <span>Shipping</span>
                 <span>{formatINR(shippingFee)}</span>
               </div>
+              {paymentMethod === "partial_cod" && (
+                <>
+                  <div className="flex justify-between font-semibold text-[#ead09a]">
+                    <span>Payable Now (COD Token)</span>
+                    <span>{formatINR(payableNowInr)}</span>
+                  </div>
+                  <div className="flex justify-between text-[#cbb896]">
+                    <span>Balance on Delivery</span>
+                    <span>{formatINR(codBalanceInr)}</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -535,6 +566,50 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          <div className="space-y-3 border-t border-[#2a241d] pt-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#cbb896]">
+              Choose Payment Method
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("razorpay")}
+                className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition ${
+                  paymentMethod === "razorpay"
+                    ? "border-[#c8a46b] bg-[#c8a46b]/15 text-[#f5efe6]"
+                    : "border-[#2a241d] bg-[#0b0a09] text-[#a69984] hover:border-[#3e3428]"
+                }`}
+              >
+                <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#ead09a]">
+                  <CreditCard className="h-4 w-4" />
+                  Pay Full Online
+                </span>
+                <span className="mt-1 text-xs text-[#cbb896]">
+                  UPI / Cards / Netbanking · {formatINR(totalInr)} now
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("partial_cod")}
+                className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition ${
+                  paymentMethod === "partial_cod"
+                    ? "border-[#c8a46b] bg-[#c8a46b]/15 text-[#f5efe6]"
+                    : "border-[#2a241d] bg-[#0b0a09] text-[#a69984] hover:border-[#3e3428]"
+                }`}
+              >
+                <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#ead09a]">
+                  <Banknote className="h-4 w-4" />
+                  Cash on Delivery (Partial COD)
+                </span>
+                <span className="mt-1 text-xs text-[#cbb896]">
+                  Pay {formatINR(PARTIAL_COD_ADVANCE_INR)} token now ·{" "}
+                  {formatINR(Math.max(0, totalInr - Math.min(PARTIAL_COD_ADVANCE_INR, totalInr)))} on delivery
+                </span>
+              </button>
+            </div>
+          </div>
+
           <button
             type="submit"
             disabled={submitting}
@@ -543,7 +618,9 @@ export default function CheckoutPage() {
             <Lock className="h-4 w-4" />
             {submitting
               ? "Opening Payment..."
-              : `Pay Now · ${formatINR(totalInr)}`}
+              : paymentMethod === "partial_cod"
+                ? `Pay ${formatINR(payableNowInr)} COD Token · Confirm Order`
+                : `Pay Now · ${formatINR(totalInr)}`}
           </button>
         </form>
 
@@ -637,9 +714,23 @@ export default function CheckoutPage() {
               <span>{formatINR(shippingFee)}</span>
             </div>
             <div className="flex justify-between border-t border-[#2a241d] pt-3 text-base font-semibold text-[#f5efe6]">
-              <span>Total Payable</span>
+              <span>
+                {paymentMethod === "partial_cod" ? "Order Total" : "Total Payable"}
+              </span>
               <span className="text-[#ead09a]">{formatINR(totalInr)}</span>
             </div>
+            {paymentMethod === "partial_cod" && (
+              <div className="space-y-1.5 rounded-xl border border-[#c8a46b]/30 bg-[#c8a46b]/10 p-3 text-xs">
+                <div className="flex justify-between font-bold text-[#ead09a]">
+                  <span>Advance Token Due Now</span>
+                  <span>{formatINR(payableNowInr)}</span>
+                </div>
+                <div className="flex justify-between text-[#e6dccb]">
+                  <span>Pay Cash / UPI on Delivery</span>
+                  <span>{formatINR(codBalanceInr)}</span>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#2a241d] bg-[#0b0a09] p-3.5 text-xs text-[#a69984]">

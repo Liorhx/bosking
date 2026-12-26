@@ -10,7 +10,7 @@ const FAQS = [
   },
   {
     q: "What payment methods do you accept?",
-    a: "We accept UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, and Netbanking securely through Razorpay.",
+    a: "We accept full online payment (UPI, Credit/Debit Cards, Netbanking) via Razorpay, or Cash on Delivery with a ₹99 Partial COD advance token paid online.",
   },
   {
     q: "How do I track my order after payment?",

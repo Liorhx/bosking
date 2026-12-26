@@ -11,7 +11,7 @@ import {
   Ticket,
   Users,
 } from "lucide-react";
-import { formatINR } from "@/lib/constants";
+import { formatINR, getOrderPaymentSplit } from "@/lib/constants";
 import type { Coupon, CustomerProfile, Order, Product } from "@/types";
 import { AdminOrdersTab } from "@/components/admin/AdminOrdersTab";
 import { AdminProductsTab } from "@/components/admin/AdminProductsTab";
@@ -119,7 +119,13 @@ export function AdminClient({
   const kpis = useMemo(() => {
     const paidOrders = orders.filter((o) => o.payment_status === "paid");
     const unpaidCount = orders.length - paidOrders.length;
-    const paidRevenue = paidOrders.reduce((sum, o) => sum + o.total_inr, 0);
+    let paidRevenue = 0;
+    let codPendingRevenue = 0;
+    for (const o of paidOrders) {
+      const split = getOrderPaymentSplit(o);
+      paidRevenue += split.paidOnlineInr;
+      codPendingRevenue += split.codBalanceInr;
+    }
     const toPackCount = paidOrders.filter(
       (o) =>
         o.tracking_status === "placed" ||
@@ -130,6 +136,7 @@ export function AdminClient({
 
     return {
       paidRevenue,
+      codPendingRevenue,
       paidOrdersCount: paidOrders.length,
       unpaidCount,
       toPackCount,
@@ -223,6 +230,9 @@ export function AdminClient({
           </p>
           <p className="mt-1 text-[11px] text-zinc-400">
             From {kpis.paidOrdersCount} paid orders
+            {kpis.codPendingRevenue > 0
+              ? ` (+ ${formatINR(kpis.codPendingRevenue)} COD balance)`
+              : ""}
           </p>
         </div>
 

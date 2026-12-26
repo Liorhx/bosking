@@ -28,7 +28,7 @@ export async function GET() {
       .order("last_login_at", { ascending: false }),
     admin
       .from("orders")
-      .select("user_id, customer_email, total_inr, payment_status, payment_method, advance_paid_inr, cod_balance_inr"),
+      .select("user_id, customer_email, total_inr, payment_status, payment_method"),
   ]);
 
   if (error) {
@@ -46,8 +46,6 @@ export async function GET() {
         payment_method: ord.payment_method || "razorpay",
         payment_status: ord.payment_status,
         total_inr: Number(ord.total_inr || 0),
-        advance_paid_inr: ord.advance_paid_inr,
-        cod_balance_inr: ord.cod_balance_inr,
       });
       prev.spent += split.paidOnlineInr;
     }

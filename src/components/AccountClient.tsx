@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, LogOut, Package, Phone, Shield, User } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
-import { formatINR } from "@/lib/constants";
+import { formatINR, getOrderPaymentSplit } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import type { AuthUserSummary, Order } from "@/types";
 
@@ -216,7 +216,13 @@ export function AccountClient({
                       .join(", ") || "Boskin Order"}
                   </p>
                   <p className="mt-1 text-xs text-[#a69984]">
-                    {formatINR(order.total_inr)} · {order.payment_method.toUpperCase()}
+                    {(() => {
+                      const split = getOrderPaymentSplit(order);
+                      if (split.isPartialCod) {
+                        return `${formatINR(order.total_inr)} · PARTIAL COD (Paid ${formatINR(split.paidOnlineInr)}, Due ${formatINR(split.codBalanceInr)})`;
+                      }
+                      return `${formatINR(order.total_inr)} · ${order.payment_method.toUpperCase()}`;
+                    })()}
                   </p>
                 </div>
 

@@ -29,6 +29,8 @@ interface TrackedOrderView {
   state?: string;
   payment_method: string;
   payment_status: string;
+  advance_paid_inr?: number;
+  cod_balance_inr?: number;
   total_inr: number;
   tracking_status: TrackingStatus;
   courier_name?: string | null;
@@ -289,8 +291,23 @@ function TrackContent() {
               <div className="text-right text-xs">
                 <p className="font-semibold text-[#f5efe6]">
                   {formatINR(tracked.total_inr)} ·{" "}
-                  {tracked.payment_status.toUpperCase()}
+                  {tracked.payment_method === "partial_cod"
+                    ? tracked.payment_status === "paid"
+                      ? `PARTIAL COD (${formatINR(
+                          tracked.advance_paid_inr ?? 99
+                        )} TOKEN PAID)`
+                      : "PARTIAL COD (TOKEN PENDING)"
+                    : tracked.payment_status.toUpperCase()}
                 </p>
+                {tracked.payment_method === "partial_cod" && (
+                  <p className="mt-0.5 text-amber-300">
+                    Due on Delivery:{" "}
+                    {formatINR(
+                      tracked.cod_balance_inr ??
+                        Math.max(0, tracked.total_inr - 99)
+                    )}
+                  </p>
+                )}
                 {tracked.estimated_delivery && (
                   <p className="mt-0.5 text-[#c8a46b]">
                     Est. Delivery: {tracked.estimated_delivery}

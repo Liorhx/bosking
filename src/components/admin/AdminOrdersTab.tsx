@@ -13,7 +13,7 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import { formatINR, TRACKING_STEPS } from "@/lib/constants";
+import { formatINR, getOrderPaymentSplit, TRACKING_STEPS } from "@/lib/constants";
 import type { Order, TrackingStatus } from "@/types";
 
 type OrderFilter =
@@ -401,6 +401,7 @@ export function AdminOrdersTab({
         <div className="space-y-4">
           {filteredOrders.map((order) => {
             const addr = order.shipping_address;
+            const split = getOrderPaymentSplit(order);
             const paymentClass =
               PAYMENT_BADGES[order.payment_status] ||
               "border-zinc-600/40 bg-zinc-800 text-zinc-200";
@@ -422,8 +423,17 @@ export function AdminOrdersTab({
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${paymentClass}`}
                       >
-                        Payment: {order.payment_status}
+                        {split.isPartialCod
+                          ? order.payment_status === "paid"
+                            ? `Partial COD · ${formatINR(split.paidOnlineInr)} Paid`
+                            : "Partial COD · Token Pending"
+                          : `Payment: ${order.payment_status}`}
                       </span>
+                      {split.isPartialCod && (
+                        <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-200">
+                          Collect {formatINR(split.codBalanceInr)} COD
+                        </span>
+                      )}
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${trackingClass}`}
                       >
