@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   Film,
@@ -18,8 +18,7 @@ import {
 import { UserAvatar } from "@/components/UserAvatar";
 import {
   compressReviewImage,
-  compressReviewVideo,
-  optimizeCloudinaryDeliveryUrl,
+  prepareReviewVideo,
 } from "@/lib/media-compressor";
 import { createClient } from "@/lib/supabase/client";
 import type { Product, ProductReview, ReviewMediaItem } from "@/types";
@@ -31,8 +30,22 @@ interface ReviewerUser {
   avatarUrl: string | null;
 }
 
-interface DraftMedia extends ReviewMediaItem {
-  localLabel?: string;
+interface DraftMediaItem {
+  localId: string;
+  type: "image" | "video";
+  previewUrl: string;
+  status: "uploading" | "ready" | "error";
+  progress: number;
+  label?: string;
+  uploaded?: ReviewMediaItem;
+  errorText?: string;
+}
+
+interface SignedUploadSlot {
+  signedUrl: string;
+  publicUrl: string;
+  path: string;
+  contentType: string;
 }
 
 interface ReviewsSectionProps {
@@ -43,11 +56,85 @@ interface ReviewsSectionProps {
   eyebrow?: string;
 }
 
+const FALLBACK_PROXY_LIMIT = 4 * 1024 * 1024;
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function putSignedFile(
+  signedUrl: string,
+  blob: Blob,
+  contentType: string,
+  onProgress?: (pct: number) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", signedUrl);
+    xhr.timeout = 45000;
+    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        onProgress?.(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(100);
+        resolve();
+      } else {
+        reject(new Error(`Storage upload failed (${xhr.status}).`));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Connection reset during upload."));
+    xhr.ontimeout = () => reject(new Error("Upload timed out. Please retry."));
+    xhr.send(blob);
+  });
+}
+
+function postFallbackProxy(
+  blob: Blob,
+  resourceType: "image" | "video",
+  ext: string,
+  onProgress?: (pct: number) => void
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("file", blob, `media.${ext}`);
+    form.append("resourceType", resourceType);
+    form.append("ext", ext);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/reviews/upload");
+    xhr.timeout = 30000;
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        onProgress?.(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      try {
+        const json = JSON.parse(xhr.responseText || "{}") as {
+          url?: string;
+          error?: string;
+        };
+        if (xhr.status >= 200 && xhr.status < 300 && json.url) {
+          onProgress?.(100);
+          resolve(json.url);
+        } else {
+          reject(new Error(json.error || `Upload failed (${xhr.status}).`));
+        }
+      } catch {
+        reject(new Error(`Upload failed (${xhr.status}).`));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Upload connection failed."));
+    xhr.ontimeout = () => reject(new Error("Upload timed out."));
+    xhr.send(form);
+  });
 }
 
 function StarRow({
@@ -71,9 +158,7 @@ function StarRow({
             <Star
               key={n}
               className={`${cls} ${
-                filled
-                  ? "fill-[#d4af37] text-[#d4af37]"
-                  : "text-[#3b3227]"
+                filled ? "fill-[#d4af37] text-[#d4af37]" : "text-[#3b3227]"
               }`}
             />
           );
@@ -100,79 +185,6 @@ function StarRow({
   );
 }
 
-const PROXY_UPLOAD_LIMIT_BYTES = 3.8 * 1024 * 1024;
-const CLOUDINARY_CHUNK_BYTES = 6 * 1024 * 1024;
-
-function sendXhrFormData<T>(params: {
-  url: string;
-  formData: FormData;
-  headers?: Record<string, string>;
-  timeoutMs?: number;
-  onProgress?: (pct: number) => void;
-}): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", params.url);
-    xhr.timeout = params.timeoutMs ?? 35000;
-    if (params.headers) {
-      for (const [k, v] of Object.entries(params.headers)) {
-        xhr.setRequestHeader(k, v);
-      }
-    }
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable && ev.total > 0) {
-        params.onProgress?.(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
-      }
-    };
-    xhr.onload = () => {
-      try {
-        const parsed = JSON.parse(xhr.responseText || "{}") as T & {
-          error?: string | { message?: string };
-        };
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(parsed);
-        } else {
-          const msg =
-            typeof parsed.error === "string"
-              ? parsed.error
-              : parsed.error?.message || `Upload failed (${xhr.status}).`;
-          reject(new Error(msg));
-        }
-      } catch {
-        reject(new Error(`Upload failed (${xhr.status}).`));
-      }
-    };
-    xhr.onerror = () =>
-      reject(new Error("Connection reset while uploading. Check network and retry."));
-    xhr.ontimeout = () =>
-      reject(new Error("Upload timed out due to slow connection. Try a smaller file."));
-    xhr.send(params.formData);
-  });
-}
-
-async function withRetries<T>(fn: () => Promise<T>, attempts = 2): Promise<T> {
-  let lastErr: unknown;
-  for (let i = 0; i < attempts; i += 1) {
-    try {
-      return await fn();
-    } catch (err) {
-      lastErr = err;
-      if (i < attempts - 1) {
-        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
-      }
-    }
-  }
-  throw lastErr instanceof Error ? lastErr : new Error("Upload failed.");
-}
-
-interface UploadSignature {
-  cloudName: string;
-  apiKey: string;
-  timestamp: number;
-  folder: string;
-  signature: string;
-}
-
 export function ReviewsSection({
   initialReviews,
   products,
@@ -193,17 +205,29 @@ export function ReviewsSection({
   const [rating, setRating] = useState<number>(5);
   const [title, setTitle] = useState("");
   const [comment, setComment] = useState("");
-  const [draftMedia, setDraftMedia] = useState<DraftMedia[]>([]);
-  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
-  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [draftMedia, setDraftMedia] = useState<DraftMediaItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
-
   const [lightboxMedia, setLightboxMedia] = useState<ReviewMediaItem | null>(
     null
+  );
+
+  // Track latest draftMedia & active background upload promises cleanly across async submit
+  const draftMediaRef = useRef<DraftMediaItem[]>([]);
+  const pendingUploadsRef = useRef<Map<string, Promise<void>>>(new Map());
+
+  const updateDraftMedia = useCallback(
+    (updater: (prev: DraftMediaItem[]) => DraftMediaItem[]) => {
+      setDraftMedia((prev) => {
+        const next = updater(prev);
+        draftMediaRef.current = next;
+        return next;
+      });
+    },
+    []
   );
 
   useEffect(() => {
@@ -259,147 +283,46 @@ export function ReviewsSection({
     return Math.round((total / visibleReviews.length) * 10) / 10;
   }, [visibleReviews]);
 
-  const getUploadSignature = useCallback(
-    async (resourceType: "image" | "video"): Promise<UploadSignature> => {
-      const sigRes = await fetch("/api/reviews/upload-signature", {
+  const requestSignedUrls = useCallback(
+    async (
+      files: Array<{ ext: string; contentType: string }>
+    ): Promise<SignedUploadSlot[]> => {
+      const res = await fetch("/api/reviews/upload-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resourceType }),
+        body: JSON.stringify({ files }),
       });
-      const sigData = (await sigRes.json()) as Partial<UploadSignature> & {
+      const json = (await res.json()) as {
+        uploads?: SignedUploadSlot[];
         error?: string;
       };
-      if (!sigRes.ok || !sigData.signature || !sigData.cloudName) {
-        throw new Error(
-          sigData.error || "Could not authorize Cloudinary media upload."
-        );
+      if (!res.ok || !json.uploads) {
+        throw new Error(json.error || "Could not prepare storage upload.");
       }
-      return {
-        cloudName: sigData.cloudName,
-        apiKey: sigData.apiKey || "",
-        timestamp: sigData.timestamp || 0,
-        folder: sigData.folder || "boskin-reviews",
-        signature: sigData.signature,
-      };
+      return json.uploads;
     },
     []
   );
 
-  const uploadToCloudinary = useCallback(
+  const uploadSingleBlob = useCallback(
     async (
+      slot: SignedUploadSlot,
       blob: Blob,
-      filename: string,
       resourceType: "image" | "video",
-      sharedSig?: UploadSignature,
+      ext: string,
       onProgress?: (pct: number) => void
-    ): Promise<{
-      url: string;
-      posterUrl?: string;
-      width?: number;
-      height?: number;
-      bytes?: number;
-    }> => {
-      const sigData = sharedSig || (await getUploadSignature(resourceType));
-      const endpoint = `https://api.cloudinary.com/v1_1/${sigData.cloudName}/${resourceType}/upload`;
-      const buildBaseForm = (chunk: Blob) => {
-        const form = new FormData();
-        form.append("file", chunk, filename);
-        form.append("api_key", sigData.apiKey);
-        form.append("timestamp", String(sigData.timestamp));
-        form.append("folder", sigData.folder);
-        form.append("signature", sigData.signature);
-        return form;
-      };
-
-      type CloudinaryResponse = {
-        secure_url?: string;
-        width?: number;
-        height?: number;
-        bytes?: number;
-      };
-
+    ): Promise<string> => {
       try {
-        let uploadJson: CloudinaryResponse = {};
-        if (blob.size > CLOUDINARY_CHUNK_BYTES) {
-          const uniqueUploadId = `bskn-${Date.now()}-${Math.random()
-            .toString(36)
-            .slice(2, 8)}`;
-          const totalChunks = Math.ceil(blob.size / CLOUDINARY_CHUNK_BYTES);
-          for (let i = 0; i < totalChunks; i += 1) {
-            const start = i * CLOUDINARY_CHUNK_BYTES;
-            const end = Math.min(start + CLOUDINARY_CHUNK_BYTES, blob.size);
-            const chunk = blob.slice(start, end);
-            uploadJson = await withRetries(
-              () =>
-                sendXhrFormData<CloudinaryResponse>({
-                  url: endpoint,
-                  formData: buildBaseForm(chunk),
-                  timeoutMs: 45000,
-                  headers: {
-                    "X-Unique-Upload-Id": uniqueUploadId,
-                    "Content-Range": `bytes ${start}-${end - 1}/${blob.size}`,
-                  },
-                  onProgress: (chunkPct) => {
-                    const overall = Math.round(
-                      ((i + chunkPct / 100) / totalChunks) * 100
-                    );
-                    onProgress?.(overall);
-                  },
-                }),
-              2
-            );
-          }
-        } else {
-          uploadJson = await withRetries(
-            () =>
-              sendXhrFormData<CloudinaryResponse>({
-                url: endpoint,
-                formData: buildBaseForm(blob),
-                timeoutMs: 30000,
-                onProgress,
-              }),
-            2
-          );
+        await putSignedFile(slot.signedUrl, blob, slot.contentType, onProgress);
+        return slot.publicUrl;
+      } catch (err) {
+        if (blob.size <= FALLBACK_PROXY_LIMIT) {
+          return postFallbackProxy(blob, resourceType, ext, onProgress);
         }
-
-        if (!uploadJson.secure_url) {
-          throw new Error("Cloudinary upload failed.");
-        }
-
-        const optimized = optimizeCloudinaryDeliveryUrl(
-          uploadJson.secure_url,
-          resourceType
-        );
-        return {
-          url: optimized.url,
-          posterUrl: optimized.posterUrl,
-          width: uploadJson.width,
-          height: uploadJson.height,
-          bytes: uploadJson.bytes,
-        };
-      } catch (directErr) {
-        // Fallback through same-origin API only if direct browser->Cloudinary failed & file <= 3.8MB
-        if (blob.size <= PROXY_UPLOAD_LIMIT_BYTES) {
-          const proxyForm = new FormData();
-          proxyForm.append("file", blob, filename);
-          proxyForm.append("resourceType", resourceType);
-          return sendXhrFormData<{
-            url: string;
-            posterUrl?: string;
-            width?: number;
-            height?: number;
-            bytes?: number;
-          }>({
-            url: "/api/reviews/upload",
-            formData: proxyForm,
-            timeoutMs: 30000,
-            onProgress,
-          });
-        }
-        throw directErr;
+        throw err;
       }
     },
-    [getUploadSignature]
+    []
   );
 
   const handleImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -408,8 +331,8 @@ export function ReviewsSection({
     if (files.length === 0) return;
 
     const existingImages = draftMedia.filter((m) => m.type === "image").length;
-    const remainingSlots = Math.max(0, 4 - existingImages);
-    if (remainingSlots === 0) {
+    const remaining = Math.max(0, 4 - existingImages);
+    if (remaining === 0) {
       setFeedback({
         type: "error",
         text: "You can attach up to 4 photos per review.",
@@ -418,55 +341,93 @@ export function ReviewsSection({
     }
 
     setFeedback(null);
-    setUploadingMedia(true);
+    const chosen = files.slice(0, remaining);
 
-    try {
-      const selected = files.slice(0, remainingSlots);
-      setUploadStatus(`Compressing ${selected.length} photo(s)...`);
-      const [sig, compressedList] = await Promise.all([
-        getUploadSignature("image"),
-        Promise.all(selected.map((file) => compressReviewImage(file))),
-      ]);
+    // Show local instant previews immediately and upload in parallel in background
+    const placeholders: DraftMediaItem[] = chosen.map((file, idx) => ({
+      localId: `img-${Date.now()}-${idx}`,
+      type: "image",
+      previewUrl: URL.createObjectURL(file),
+      status: "uploading",
+      progress: 5,
+    }));
+    updateDraftMedia((prev) => [...prev, ...placeholders]);
 
-      const uploadedItems = await Promise.all(
-        compressedList.map(async (compressed) => {
-          const uploaded = await uploadToCloudinary(
-            compressed.file,
-            compressed.filename,
-            "image",
-            sig,
-            (pct) =>
-              setUploadStatus(
-                `Uploading photo (${formatBytes(
-                  compressed.compressedBytes
-                )}) · ${pct}%`
-              )
-          );
-          return {
-            type: "image" as const,
-            url: uploaded.url,
-            width: uploaded.width || compressed.width,
-            height: uploaded.height || compressed.height,
-            bytes: uploaded.bytes || compressed.compressedBytes,
-            localLabel: compressed.wasCompressed
-              ? `${formatBytes(compressed.originalBytes)} → ${formatBytes(
-                  compressed.compressedBytes
-                )}`
-              : formatBytes(compressed.compressedBytes),
-          };
-        })
-      );
-      setDraftMedia((prev) => [...prev, ...uploadedItems]);
-      setUploadStatus(null);
-    } catch (err) {
-      setUploadStatus(null);
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Failed to upload image.",
-      });
-    } finally {
-      setUploadingMedia(false);
-    }
+    const task = (async () => {
+      try {
+        const prepared = await Promise.all(
+          chosen.map((f) => compressReviewImage(f))
+        );
+        const slots = await requestSignedUrls(
+          prepared.map((p) => ({ ext: p.ext, contentType: p.contentType }))
+        );
+
+        await Promise.all(
+          prepared.map(async (item, idx) => {
+            const localId = placeholders[idx].localId;
+            try {
+              const publicUrl = await uploadSingleBlob(
+                slots[idx],
+                item.file,
+                "image",
+                item.ext,
+                (pct) => {
+                  updateDraftMedia((prev) =>
+                    prev.map((m) =>
+                      m.localId === localId ? { ...m, progress: pct } : m
+                    )
+                  );
+                }
+              );
+              updateDraftMedia((prev) =>
+                prev.map((m) =>
+                  m.localId === localId
+                    ? {
+                        ...m,
+                        status: "ready",
+                        progress: 100,
+                        label: item.wasCompressed
+                          ? `${formatBytes(item.originalBytes)} → ${formatBytes(
+                              item.compressedBytes
+                            )}`
+                          : formatBytes(item.compressedBytes),
+                        uploaded: {
+                          type: "image",
+                          url: publicUrl,
+                          width: item.width,
+                          height: item.height,
+                          bytes: item.compressedBytes,
+                        },
+                      }
+                    : m
+                )
+              );
+            } catch (err) {
+              const msg =
+                err instanceof Error ? err.message : "Photo upload failed.";
+              updateDraftMedia((prev) =>
+                prev.map((m) =>
+                  m.localId === localId
+                    ? { ...m, status: "error", errorText: msg }
+                    : m
+                )
+              );
+            }
+          })
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Photo upload failed.";
+        setFeedback({ type: "error", text: msg });
+        const ids = new Set(placeholders.map((p) => p.localId));
+        updateDraftMedia((prev) => prev.filter((m) => !ids.has(m.localId)));
+      }
+    })();
+
+    const batchKey = `batch-img-${Date.now()}`;
+    pendingUploadsRef.current.set(batchKey, task);
+    task.finally(() => {
+      pendingUploadsRef.current.delete(batchKey);
+    });
   };
 
   const handleVideoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -483,56 +444,97 @@ export function ReviewsSection({
     }
 
     setFeedback(null);
-    setUploadingMedia(true);
+    const localId = `vid-${Date.now()}`;
+    const previewUrl = URL.createObjectURL(file);
 
-    try {
-      setUploadStatus("Preparing video...");
-      const [sig, compressed] = await Promise.all([
-        getUploadSignature("video"),
-        compressReviewVideo(file, (pct) => {
-          setUploadStatus(`Compressing video (${pct}%)...`);
-        }),
-      ]);
+    updateDraftMedia((prev) => [
+      ...prev,
+      {
+        localId,
+        type: "video",
+        previewUrl,
+        status: "uploading",
+        progress: 2,
+        label: `Uploading ${formatBytes(file.size)}...`,
+      },
+    ]);
 
-      const uploaded = await uploadToCloudinary(
-        compressed.file,
-        compressed.filename,
-        "video",
-        sig,
-        (pct) =>
-          setUploadStatus(
-            `Uploading video (${formatBytes(
-              compressed.compressedBytes
-            )}) · ${pct}%`
+    const task = (async () => {
+      try {
+        const prepared = await prepareReviewVideo(file);
+        const signRequests = [
+          { ext: prepared.ext, contentType: prepared.contentType },
+          ...(prepared.posterBlob
+            ? [{ ext: "webp", contentType: "image/webp" }]
+            : []),
+        ];
+        const slots = await requestSignedUrls(signRequests);
+
+        const [videoUrl, posterUrl] = await Promise.all([
+          uploadSingleBlob(
+            slots[0],
+            prepared.file,
+            "video",
+            prepared.ext,
+            (pct) => {
+              updateDraftMedia((prev) =>
+                prev.map((m) =>
+                  m.localId === localId
+                    ? { ...m, progress: pct, label: `Uploading · ${pct}%` }
+                    : m
+                )
+              );
+            }
+          ),
+          prepared.posterBlob && slots[1]
+            ? uploadSingleBlob(
+                slots[1],
+                prepared.posterBlob,
+                "image",
+                "webp"
+              ).catch(() => null)
+            : Promise.resolve(null),
+        ]);
+
+        updateDraftMedia((prev) =>
+          prev.map((m) =>
+            m.localId === localId
+              ? {
+                  ...m,
+                  status: "ready",
+                  progress: 100,
+                  label: formatBytes(prepared.bytes),
+                  uploaded: {
+                    type: "video",
+                    url: videoUrl,
+                    posterUrl,
+                    width: prepared.width,
+                    height: prepared.height,
+                    bytes: prepared.bytes,
+                  },
+                }
+              : m
           )
-      );
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Video upload failed.";
+        setFeedback({ type: "error", text: msg });
+        updateDraftMedia((prev) => prev.filter((m) => m.localId !== localId));
+      }
+    })();
 
-      setDraftMedia((prev) => [
-        ...prev,
-        {
-          type: "video",
-          url: uploaded.url,
-          posterUrl: uploaded.posterUrl || null,
-          width: uploaded.width || compressed.width,
-          height: uploaded.height || compressed.height,
-          bytes: uploaded.bytes || compressed.compressedBytes,
-          localLabel: compressed.wasCompressed
-            ? `${formatBytes(compressed.originalBytes)} → ${formatBytes(
-                compressed.compressedBytes
-              )}`
-            : formatBytes(compressed.compressedBytes),
-        },
-      ]);
-      setUploadStatus(null);
-    } catch (err) {
-      setUploadStatus(null);
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Failed to process video.",
-      });
-    } finally {
-      setUploadingMedia(false);
-    }
+    pendingUploadsRef.current.set(localId, task);
+    task.finally(() => {
+      pendingUploadsRef.current.delete(localId);
+    });
+  };
+
+  const removeDraftMedia = (localId: string) => {
+    updateDraftMedia((prev) => {
+      const target = prev.find((m) => m.localId === localId);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((m) => m.localId !== localId);
+    });
   };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -543,6 +545,15 @@ export function ReviewsSection({
     setSubmitting(true);
 
     try {
+      // Wait cleanly if user tapped Submit while a background upload is finishing
+      if (pendingUploadsRef.current.size > 0) {
+        await Promise.all(Array.from(pendingUploadsRef.current.values()));
+      }
+
+      const finalizedMedia = draftMediaRef.current
+        .filter((m) => m.status === "ready" && m.uploaded)
+        .map((m) => m.uploaded!);
+
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -551,14 +562,7 @@ export function ReviewsSection({
           rating,
           title: title.trim() || undefined,
           comment: comment.trim(),
-          media: draftMedia.map((m) => ({
-            type: m.type,
-            url: m.url,
-            posterUrl: m.posterUrl,
-            width: m.width,
-            height: m.height,
-            bytes: m.bytes,
-          })),
+          media: finalizedMedia,
         }),
       });
       const data = (await res.json()) as {
@@ -578,7 +582,7 @@ export function ReviewsSection({
       setTitle("");
       setComment("");
       setRating(5);
-      setDraftMedia([]);
+      updateDraftMedia(() => []);
       setComposerOpen(false);
       setFeedback({
         type: "success",
@@ -609,6 +613,7 @@ export function ReviewsSection({
     }
   };
 
+  const hasUploading = draftMedia.some((m) => m.status === "uploading");
   const loginRedirectUrl = defaultProductSlug
     ? `/login?redirect=${encodeURIComponent(
         `/products/${defaultProductSlug}#reviews`
@@ -659,7 +664,7 @@ export function ReviewsSection({
           </button>
         </div>
 
-        {/* Product Filter Pills (Homepage or Multi-Scent view) */}
+        {/* Product Filter Pills */}
         {products.length > 1 && (
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -727,8 +732,8 @@ export function ReviewsSection({
                   </h3>
                   <p className="mt-1 text-xs text-[#a69984]">
                     Sign in once with Google or Email OTP. Your Google profile
-                    photo &amp; name will appear on your review, and you can
-                    upload photos or compressed videos.
+                    photo &amp; name appear on your review, and you can upload
+                    photos or short videos.
                   </p>
                 </div>
                 <Link
@@ -753,7 +758,7 @@ export function ReviewsSection({
                         {currentUser.fullName}
                       </p>
                       <p className="text-[11px] text-[#a69984]">
-                        Posting with your Boskin profile photo
+                        Posting with your Google / Boskin profile photo
                       </p>
                     </div>
                   </div>
@@ -763,6 +768,101 @@ export function ReviewsSection({
                     interactive
                     onSelect={setRating}
                   />
+                </div>
+
+                {/* Pick Media First (uploads in background while typing!) */}
+                <div className="space-y-3 rounded-xl border border-[#2a241d] bg-[#0b0a09] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] text-[#a69984]">
+                      Add photos or a short clip (up to 25s / 25 MB) — uploads
+                      in background while you write.
+                    </p>
+                    {hasUploading && (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#c8a46b]">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Uploading in background...
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#2a241d] bg-[#141210] px-4 py-2 text-xs font-semibold text-[#ead09a] transition hover:border-[#c8a46b]">
+                      <ImagePlus className="h-4 w-4" />
+                      <span>Add Photos (Max 4)</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={submitting}
+                        onChange={handleImagePick}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#2a241d] bg-[#141210] px-4 py-2 text-xs font-semibold text-[#ead09a] transition hover:border-[#c8a46b]">
+                      <Video className="h-4 w-4" />
+                      <span>Add Short Video (≤25s)</span>
+                      <input
+                        type="file"
+                        accept="video/*"
+                        disabled={submitting}
+                        onChange={handleVideoPick}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {draftMedia.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 pt-1">
+                      {draftMedia.map((media) => (
+                        <div
+                          key={media.localId}
+                          className="relative overflow-hidden rounded-xl border border-[#2a241d] bg-[#141210]"
+                        >
+                          {media.type === "image" ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={media.previewUrl}
+                              alt="Review photo preview"
+                              className="h-20 w-20 object-cover"
+                            />
+                          ) : (
+                            <div className="relative flex h-20 w-24 items-center justify-center bg-black">
+                              <Film className="h-6 w-6 text-[#c8a46b]" />
+                            </div>
+                          )}
+
+                          {media.status === "uploading" && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/65 text-[10px] font-bold text-[#ead09a]">
+                              <Loader2 className="mb-0.5 h-4 w-4 animate-spin" />
+                              <span>{media.progress}%</span>
+                            </div>
+                          )}
+
+                          {media.label && media.status === "ready" && (
+                            <span className="block bg-black/80 px-1.5 py-0.5 text-center text-[9px] text-emerald-300">
+                              {media.label}
+                            </span>
+                          )}
+
+                          {media.status === "error" && (
+                            <span className="block bg-red-950/90 px-1.5 py-0.5 text-center text-[9px] text-red-200">
+                              Failed
+                            </span>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => removeDraftMedia(media.localId)}
+                            aria-label="Remove media"
+                            className="absolute right-1 top-1 rounded-full bg-black/80 p-1 text-white hover:bg-red-600"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -806,96 +906,6 @@ export function ReviewsSection({
                   />
                 </label>
 
-                {/* Photo & Compressed Video Upload Controls */}
-                <div className="space-y-3 rounded-xl border border-[#2a241d] bg-[#0b0a09] p-3.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#2a241d] bg-[#141210] px-4 py-2 text-xs font-semibold text-[#ead09a] transition hover:border-[#c8a46b]">
-                      <ImagePlus className="h-4 w-4" />
-                      <span>Add Photos (Max 4)</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        disabled={uploadingMedia || submitting}
-                        onChange={handleImagePick}
-                        className="hidden"
-                      />
-                    </label>
-
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#2a241d] bg-[#141210] px-4 py-2 text-xs font-semibold text-[#ead09a] transition hover:border-[#c8a46b]">
-                      <Video className="h-4 w-4" />
-                      <span>Add Video (Auto-Compressed)</span>
-                      <input
-                        type="file"
-                        accept="video/*"
-                        disabled={uploadingMedia || submitting}
-                        onChange={handleVideoPick}
-                        className="hidden"
-                      />
-                    </label>
-
-                    {uploadStatus && (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#c8a46b]">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        {uploadStatus}
-                      </span>
-                    )}
-                  </div>
-
-                  {draftMedia.length > 0 && (
-                    <div className="flex flex-wrap gap-2.5 pt-1">
-                      {draftMedia.map((media, idx) => (
-                        <div
-                          key={`${media.url}-${idx}`}
-                          className="relative overflow-hidden rounded-xl border border-[#2a241d] bg-[#141210]"
-                        >
-                          {media.type === "image" ? (
-                            <Image
-                              src={media.url}
-                              alt="Uploaded review photo"
-                              width={88}
-                              height={88}
-                              className="h-20 w-20 object-cover"
-                            />
-                          ) : (
-                            <div className="relative flex h-20 w-24 items-center justify-center bg-black">
-                              {media.posterUrl ? (
-                                <Image
-                                  src={media.posterUrl}
-                                  alt="Video thumbnail"
-                                  fill
-                                  sizes="96px"
-                                  className="object-cover opacity-75"
-                                />
-                              ) : (
-                                <Film className="h-6 w-6 text-[#c8a46b]" />
-                              )}
-                              <Play className="relative z-10 h-5 w-5 text-white drop-shadow" />
-                            </div>
-                          )}
-                          {media.localLabel && (
-                            <span className="block bg-black/80 px-1.5 py-0.5 text-center text-[9px] text-emerald-300">
-                              {media.localLabel}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDraftMedia((prev) =>
-                                prev.filter((_, i) => i !== idx)
-                              )
-                            }
-                            aria-label="Remove media"
-                            className="absolute right-1 top-1 rounded-full bg-black/80 p-1 text-white hover:bg-red-600"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
                 <div className="flex justify-end gap-2.5">
                   <button
                     type="button"
@@ -906,10 +916,14 @@ export function ReviewsSection({
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting || uploadingMedia}
+                    disabled={submitting}
                     className="rounded-full bg-[#c8a46b] px-6 py-2.5 text-xs font-bold uppercase tracking-[0.16em] text-[#0b0a09] transition hover:bg-[#ead09a] disabled:opacity-60"
                   >
-                    {submitting ? "Publishing..." : "Submit Review"}
+                    {submitting
+                      ? hasUploading
+                        ? "Finishing upload..."
+                        : "Publishing..."
+                      : "Submit Review"}
                   </button>
                 </div>
               </form>
@@ -1070,6 +1084,7 @@ export function ReviewsSection({
                 controls
                 autoPlay
                 playsInline
+                preload="metadata"
                 className="max-h-[82vh] w-full bg-black"
               />
             )}

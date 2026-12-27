@@ -1,9 +1,7 @@
-import crypto from "node:crypto";
 import dns from "node:dns";
 import { NextResponse } from "next/server";
-import { isCloudinaryConfigured, isSupabaseConfigured } from "@/lib/env";
-import { optimizeCloudinaryDeliveryUrl } from "@/lib/media-compressor";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/env";
+import { createAdminSupabase, createServerSupabase } from "@/lib/supabase/server";
 
 try {
   dns.setDefaultResultOrder("ipv4first");
@@ -11,13 +9,14 @@ try {
   // ignore in non-Node runtimes
 }
 
+const REVIEW_BUCKET = "review-media";
 const MAX_PROXY_UPLOAD_BYTES = 4.2 * 1024 * 1024;
 
 export async function POST(request: Request) {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseConfigured() || !isSupabaseAdminConfigured()) {
     return NextResponse.json(
-      { error: "Authentication is not configured." },
-      { status: 401 }
+      { error: "Supabase Storage is not configured." },
+      { status: 503 }
     );
   }
 
@@ -32,21 +31,13 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!isCloudinaryConfigured()) {
-    return NextResponse.json(
-      {
-        error:
-          "Cloudinary keys are missing. Add NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.",
-      },
-      { status: 503 }
-    );
-  }
-
   try {
     const incoming = await request.formData();
     const file = incoming.get("file");
     const rawType = String(incoming.get("resourceType") || "image");
-    const resourceType = rawType === "video" ? "video" : "image";
+    const ext = String(incoming.get("ext") || (rawType === "video" ? "mp4" : "webp"))
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
 
     if (!(file instanceof Blob) || file.size === 0) {
       return NextResponse.json(
@@ -57,71 +48,44 @@ export async function POST(request: Request) {
 
     if (file.size > MAX_PROXY_UPLOAD_BYTES) {
       return NextResponse.json(
-        { error: "File exceeds direct server proxy limit (4 MB)." },
+        { error: "File exceeds fallback proxy limit (4 MB)." },
         { status: 413 }
       );
     }
 
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME!.trim();
-    const apiKey = process.env.CLOUDINARY_API_KEY!.trim();
-    const apiSecret = process.env.CLOUDINARY_API_SECRET!.trim();
+    const admin = createAdminSupabase()!;
+    const { error: bucketErr } = await admin.storage.getBucket(REVIEW_BUCKET);
+    if (bucketErr) {
+      await admin.storage.createBucket(REVIEW_BUCKET, {
+        public: true,
+        fileSizeLimit: 25 * 1024 * 1024,
+      });
+    }
 
-    const timestamp = Math.floor(Date.now() / 1000);
-    const folder = "boskin-reviews";
-    const paramsToSign = `folder=${folder}&timestamp=${timestamp}`;
-    const signature = crypto
-      .createHash("sha1")
-      .update(`${paramsToSign}${apiSecret}`)
-      .digest("hex");
+    const path = `${authData.user.id.slice(0, 12)}/${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 7)}.${ext || "webp"}`;
 
-    const outgoing = new FormData();
-    const filename =
-      file instanceof File && file.name
-        ? file.name
-        : resourceType === "video"
-          ? "review-video.mp4"
-          : "review-photo.webp";
-    outgoing.append("file", file, filename);
-    outgoing.append("api_key", apiKey);
-    outgoing.append("timestamp", String(timestamp));
-    outgoing.append("folder", folder);
-    outgoing.append("signature", signature);
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const { error: uploadError } = await admin.storage
+      .from(REVIEW_BUCKET)
+      .upload(path, buffer, {
+        contentType:
+          file.type || (rawType === "video" ? "video/mp4" : "image/webp"),
+        upsert: false,
+      });
 
-    const res = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
-      {
-        method: "POST",
-        body: outgoing,
-        signal: AbortSignal.timeout(25000),
-      }
-    );
-
-    const json = (await res.json()) as {
-      secure_url?: string;
-      width?: number;
-      height?: number;
-      bytes?: number;
-      error?: { message?: string };
-    };
-
-    if (!res.ok || !json.secure_url) {
+    if (uploadError) {
       return NextResponse.json(
-        { error: json.error?.message || "Cloudinary upload failed." },
+        { error: uploadError.message },
         { status: 502 }
       );
     }
 
-    const optimized = optimizeCloudinaryDeliveryUrl(
-      json.secure_url,
-      resourceType
-    );
-
+    const { data: pub } = admin.storage.from(REVIEW_BUCKET).getPublicUrl(path);
     return NextResponse.json({
-      url: optimized.url,
-      posterUrl: optimized.posterUrl ?? null,
-      width: json.width,
-      height: json.height,
-      bytes: json.bytes ?? file.size,
+      url: pub.publicUrl,
+      bytes: file.size,
     });
   } catch (err) {
     return NextResponse.json(

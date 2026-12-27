@@ -10,6 +10,22 @@ import {
 } from "@/lib/reviews";
 import type { ReviewMediaItem } from "@/types";
 
+function isAllowedMediaUrl(url: string): boolean {
+  if (!url.startsWith("https://")) return false;
+  if (url.startsWith("https://res.cloudinary.com/")) return true;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(
+    /\/$/,
+    ""
+  );
+  if (
+    supabaseUrl &&
+    url.startsWith(`${supabaseUrl}/storage/v1/object/public/review-media/`)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function sanitizeSubmittedMedia(input: unknown): ReviewMediaItem[] {
   if (!Array.isArray(input)) return [];
   const valid: ReviewMediaItem[] = [];
@@ -20,10 +36,7 @@ function sanitizeSubmittedMedia(input: unknown): ReviewMediaItem[] {
     if (!item || typeof item !== "object") continue;
     const raw = item as Partial<ReviewMediaItem>;
     if (raw.type !== "image" && raw.type !== "video") continue;
-    if (typeof raw.url !== "string" || !raw.url.startsWith("https://")) continue;
-
-    // Restrict stored URLs strictly to Cloudinary CDN
-    if (!raw.url.startsWith("https://res.cloudinary.com/")) continue;
+    if (typeof raw.url !== "string" || !isAllowedMediaUrl(raw.url)) continue;
 
     if (raw.type === "image") {
       if (imageCount >= 4) continue;
@@ -37,8 +50,7 @@ function sanitizeSubmittedMedia(input: unknown): ReviewMediaItem[] {
       type: raw.type,
       url: raw.url.slice(0, 500),
       posterUrl:
-        typeof raw.posterUrl === "string" &&
-        raw.posterUrl.startsWith("https://res.cloudinary.com/")
+        typeof raw.posterUrl === "string" && isAllowedMediaUrl(raw.posterUrl)
           ? raw.posterUrl.slice(0, 500)
           : null,
       width: typeof raw.width === "number" ? raw.width : undefined,
