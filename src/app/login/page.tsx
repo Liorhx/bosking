@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { ArrowRight, KeyRound, Mail } from "lucide-react";
+import { UserAlertBanner } from "@/components/UserAlertBanner";
+import { formatUserError, type UserFriendlyError } from "@/lib/friendly-error";
 import { createClient } from "@/lib/supabase/client";
 
 function LoginContent() {
@@ -18,19 +20,19 @@ function LoginContent() {
   const [step, setStep] = useState<"email" | "otp">("email");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState(
-    callbackError ? decodeURIComponent(callbackError) : ""
+  const [error, setError] = useState<UserFriendlyError | null>(
+    callbackError
+      ? formatUserError(decodeURIComponent(callbackError), "auth")
+      : null
   );
 
   async function handleGoogleLogin() {
-    setError("");
+    setError(null);
     setLoading(true);
 
     const supabase = createClient();
     if (!supabase) {
-      setError(
-        "Supabase keys are not loaded. Check .env and restart the dev server."
-      );
+      setError(formatUserError("not configured", "auth"));
       setLoading(false);
       return;
     }
@@ -47,22 +49,20 @@ function LoginContent() {
     });
 
     if (oauthError) {
-      setError(oauthError.message);
+      setError(formatUserError(oauthError.message, "auth"));
       setLoading(false);
     }
   }
 
   async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
+    setError(null);
     setMessage("");
     setLoading(true);
 
     const supabase = createClient();
     if (!supabase) {
-      setError(
-        "Supabase keys are not loaded. Check .env and restart the dev server."
-      );
+      setError(formatUserError("not configured", "auth"));
       setLoading(false);
       return;
     }
@@ -78,7 +78,7 @@ function LoginContent() {
     setLoading(false);
 
     if (otpError) {
-      setError(otpError.message);
+      setError(formatUserError(otpError.message, "auth"));
       return;
     }
 
@@ -88,14 +88,12 @@ function LoginContent() {
 
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
+    setError(null);
     setLoading(true);
 
     const supabase = createClient();
     if (!supabase) {
-      setError(
-        "Supabase keys are not loaded. Check .env and restart the dev server."
-      );
+      setError(formatUserError("not configured", "auth"));
       setLoading(false);
       return;
     }
@@ -104,7 +102,7 @@ function LoginContent() {
     const cleanToken = otp.replace(/\D/g, "").slice(0, 6);
 
     if (cleanToken.length !== 6) {
-      setError("Enter the 6-digit code.");
+      setError(formatUserError("Enter the 6-digit code.", "auth"));
       setLoading(false);
       return;
     }
@@ -117,7 +115,7 @@ function LoginContent() {
 
     if (verifyError) {
       setLoading(false);
-      setError(verifyError.message);
+      setError(formatUserError(verifyError.message, "auth"));
       return;
     }
 
@@ -140,11 +138,13 @@ function LoginContent() {
           </p>
         </div>
 
-        {error && (
-          <div className="mt-4 rounded-xl border border-red-500/40 bg-red-950/40 p-3 text-xs text-red-200">
-            {error}
-          </div>
-        )}
+        <div className="mt-4">
+          <UserAlertBanner
+            variant="inline"
+            error={error}
+            onDismiss={() => setError(null)}
+          />
+        </div>
 
         {message && (
           <div className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-200">
@@ -244,7 +244,7 @@ function LoginContent() {
                 setStep("email");
                 setOtp("");
                 setMessage("");
-                setError("");
+                setError(null);
               }}
               className="w-full text-center text-xs text-[#a69984] hover:text-[#ead09a]"
             >

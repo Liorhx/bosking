@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { getCartItemKey, useCart } from "@/components/CartProvider";
 import { IndianPhoneInput } from "@/components/IndianPhoneInput";
+import { UserAlertBanner } from "@/components/UserAlertBanner";
 import {
   PARTIAL_COD_ADVANCE_INR,
   STANDARD_SHIPPING_FEE_INR,
@@ -24,6 +25,7 @@ import {
   formatINR,
   normalizeIndianPhone,
 } from "@/lib/constants";
+import { formatUserError, type UserFriendlyError } from "@/lib/friendly-error";
 import {
   trackMetaInitiateCheckout,
   trackMetaPurchase,
@@ -67,7 +69,7 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("razorpay");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<UserFriendlyError | null>(null);
   const [showMobileSummary, setShowMobileSummary] = useState(false);
 
   const [couponInput, setCouponInput] = useState("");
@@ -181,12 +183,17 @@ export default function CheckoutPage() {
 
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
+    setError(null);
     setSubmitting(true);
 
     const normalizedPhone = normalizeIndianPhone(customerPhone);
     if (!normalizedPhone) {
-      setError("Please enter a valid 10-digit Indian mobile number.");
+      setError(
+        formatUserError(
+          "Please enter a valid 10-digit Indian mobile number.",
+          "checkout"
+        )
+      );
       setSubmitting(false);
       return;
     }
@@ -233,7 +240,9 @@ export default function CheckoutPage() {
       };
 
       if (!res.ok || !data.orderNumber) {
-        setError(data.error || "Unable to create order.");
+        setError(
+          formatUserError(data.error || "Unable to create order.", "checkout")
+        );
         setSubmitting(false);
         return;
       }
@@ -243,14 +252,24 @@ export default function CheckoutPage() {
       const orderTotalInr = data.totalInr || totalInr;
 
       if (!data.gateway?.razorpayOrderId || !data.gateway?.razorpayKeyId) {
-        setError("Razorpay order could not be initialized.");
+        setError(
+          formatUserError(
+            "Payment screen could not be initialized.",
+            "payment"
+          )
+        );
         setSubmitting(false);
         return;
       }
 
       const ok = await loadScript("https://checkout.razorpay.com/v1/checkout.js");
       if (!ok || !window.Razorpay) {
-        setError("Could not load Razorpay checkout. Please try again.");
+        setError(
+          formatUserError(
+            "Network error loading payment window. Check your internet and try again.",
+            "payment"
+          )
+        );
         setSubmitting(false);
         return;
       }
@@ -315,7 +334,12 @@ export default function CheckoutPage() {
             }),
           });
           if (!verifyRes.ok) {
-            setError("Payment verification failed. Contact support if charged.");
+            setError(
+              formatUserError(
+                "Payment verification took too long or couldn't be confirmed. Refresh or email care@boskin.in if money was deducted.",
+                "payment"
+              )
+            );
             setSubmitting(false);
             return;
           }
@@ -332,7 +356,12 @@ export default function CheckoutPage() {
       });
       rzp.open();
     } catch {
-      setError("Network error while placing order. Please try again.");
+      setError(
+        formatUserError(
+          "Network error while placing order. Please try again.",
+          "checkout"
+        )
+      );
       setSubmitting(false);
     }
   }
@@ -479,12 +508,6 @@ export default function CheckoutPage() {
           onSubmit={handleCheckout}
           className="space-y-5 rounded-2xl border border-[#2a241d] bg-[#141210] p-4 sm:p-6 lg:col-span-7"
         >
-          {error && (
-            <div className="rounded-xl border border-red-500/40 bg-red-950/40 p-3.5 text-xs text-red-200">
-              {error}
-            </div>
-          )}
-
           <div>
             <h2 className="font-display text-2xl text-[#ead09a]">
               1. Contact &amp; Delivery Phone
@@ -650,6 +673,12 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          <UserAlertBanner
+            variant="inline"
+            error={error}
+            onDismiss={() => setError(null)}
+          />
+
           <button
             type="submit"
             disabled={submitting}
@@ -781,6 +810,12 @@ export default function CheckoutPage() {
           </div>
         </aside>
       </div>
+
+      <UserAlertBanner
+        variant="floating"
+        error={error}
+        onDismiss={() => setError(null)}
+      />
     </div>
   );
 }

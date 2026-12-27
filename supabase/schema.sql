@@ -483,6 +483,7 @@ drop policy if exists "Admin manage reviews" on public.product_reviews;
 create policy "Admin manage reviews" on public.product_reviews
   for all using (public.is_admin());
 
+grant all privileges on table public.product_reviews to service_role;
 grant select, insert, delete on table public.product_reviews to authenticated;
 grant select on table public.product_reviews to anon;
 

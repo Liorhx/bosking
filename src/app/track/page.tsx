@@ -10,12 +10,14 @@ import {
   PackageSearch,
   Truck,
 } from "lucide-react";
+import { UserAlertBanner } from "@/components/UserAlertBanner";
 import { LUXURY_EASE } from "@/components/motion/MotionPrimitives";
 import {
   TRACKING_STEPS,
   formatINR,
   getTrackingStepIndex,
 } from "@/lib/constants";
+import { formatUserError, type UserFriendlyError } from "@/lib/friendly-error";
 import { trackMetaPurchase } from "@/lib/meta-pixel";
 import type {
   OrderItem,
@@ -55,11 +57,11 @@ function TrackContent() {
   const [contact, setContact] = useState("");
   const [matchedList, setMatchedList] = useState<TrackedOrderView[]>([]);
   const [tracked, setTracked] = useState<TrackedOrderView | null>(null);
-  const [orderError, setOrderError] = useState("");
+  const [orderError, setOrderError] = useState<UserFriendlyError | null>(null);
   const [loadingOrder, setLoadingOrder] = useState(Boolean(initialOrder));
 
   const performLookup = useCallback(async (num: string, em?: string) => {
-    setOrderError("");
+    setOrderError(null);
     setLoadingOrder(true);
     setMatchedList([]);
     try {
@@ -72,18 +74,22 @@ function TrackContent() {
       };
       if (!res.ok || !data.order) {
         setTracked(null);
-        setOrderError(data.error || "Order not found.");
+        setOrderError(
+          formatUserError(data.error || "Order not found.", "track")
+        );
       } else {
         setTracked(data.order);
       }
     } catch {
-      setOrderError("Could not look up tracking right now.");
+      setOrderError(
+        formatUserError("Network error while looking up tracking.", "track")
+      );
     }
     setLoadingOrder(false);
   }, []);
 
   const performContactLookup = useCallback(async (value: string) => {
-    setOrderError("");
+    setOrderError(null);
     setLoadingOrder(true);
     setMatchedList([]);
     try {
@@ -96,13 +102,17 @@ function TrackContent() {
       };
       if (!res.ok || !data.order) {
         setTracked(null);
-        setOrderError(data.error || "No matching orders found.");
+        setOrderError(
+          formatUserError(data.error || "No matching orders found.", "track")
+        );
       } else {
         setMatchedList(data.orders || [data.order]);
         setTracked(data.order);
       }
     } catch {
-      setOrderError("Could not look up orders right now.");
+      setOrderError(
+        formatUserError("Network error while looking up orders.", "track")
+      );
     }
     setLoadingOrder(false);
   }, []);
@@ -124,7 +134,9 @@ function TrackContent() {
         const typed = data as { order?: TrackedOrderView; error?: string };
         if (!ok || !typed.order) {
           setTracked(null);
-          setOrderError(typed.error || "Order not found.");
+          setOrderError(
+            formatUserError(typed.error || "Order not found.", "track")
+          );
         } else {
           setTracked(typed.order);
         }
@@ -132,7 +144,9 @@ function TrackContent() {
       })
       .catch(() => {
         if (!active) return;
-        setOrderError("Could not look up tracking right now.");
+        setOrderError(
+          formatUserError("Network error while looking up tracking.", "track")
+        );
         setLoadingOrder(false);
       });
     return () => {
@@ -194,7 +208,7 @@ function TrackContent() {
             type="button"
             onClick={() => {
               setLookupMode("order");
-              setOrderError("");
+              setOrderError(null);
             }}
             className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
               lookupMode === "order"
@@ -208,7 +222,7 @@ function TrackContent() {
             type="button"
             onClick={() => {
               setLookupMode("contact");
-              setOrderError("");
+              setOrderError(null);
             }}
             className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
               lookupMode === "contact"
@@ -265,11 +279,18 @@ function TrackContent() {
           )}
         </form>
 
-        {orderError && (
-          <div className="mt-4 rounded-xl border border-red-500/40 bg-red-950/40 p-3.5 text-xs text-red-200">
-            {orderError}
-          </div>
-        )}
+        <div className="mt-4">
+          <UserAlertBanner
+            variant="inline"
+            error={orderError}
+            onDismiss={() => setOrderError(null)}
+          />
+        </div>
+        <UserAlertBanner
+          variant="floating"
+          error={orderError}
+          onDismiss={() => setOrderError(null)}
+        />
 
         {/* Multiple orders picker when searched by phone/email */}
         {matchedList.length > 1 && (

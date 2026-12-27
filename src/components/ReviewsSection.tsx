@@ -15,7 +15,9 @@ import {
   Video,
   X,
 } from "lucide-react";
+import { UserAlertBanner } from "@/components/UserAlertBanner";
 import { UserAvatar } from "@/components/UserAvatar";
+import { formatUserError, type UserFriendlyError } from "@/lib/friendly-error";
 import {
   compressReviewImage,
   prepareReviewVideo,
@@ -207,10 +209,8 @@ export function ReviewsSection({
   const [comment, setComment] = useState("");
   const [draftMedia, setDraftMedia] = useState<DraftMediaItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [alertError, setAlertError] = useState<UserFriendlyError | null>(null);
   const [lightboxMedia, setLightboxMedia] = useState<ReviewMediaItem | null>(
     null
   );
@@ -333,14 +333,14 @@ export function ReviewsSection({
     const existingImages = draftMedia.filter((m) => m.type === "image").length;
     const remaining = Math.max(0, 4 - existingImages);
     if (remaining === 0) {
-      setFeedback({
-        type: "error",
-        text: "You can attach up to 4 photos per review.",
-      });
+      setAlertError(
+        formatUserError("You can attach up to 4 photos per review.", "upload")
+      );
       return;
     }
 
-    setFeedback(null);
+    setAlertError(null);
+    setSuccessMsg(null);
     const chosen = files.slice(0, remaining);
 
     // Show local instant previews immediately and upload in parallel in background
@@ -403,12 +403,12 @@ export function ReviewsSection({
                 )
               );
             } catch (err) {
-              const msg =
-                err instanceof Error ? err.message : "Photo upload failed.";
+              const friendly = formatUserError(err, "upload");
+              setAlertError(friendly);
               updateDraftMedia((prev) =>
                 prev.map((m) =>
                   m.localId === localId
-                    ? { ...m, status: "error", errorText: msg }
+                    ? { ...m, status: "error", errorText: friendly.message }
                     : m
                 )
               );
@@ -416,8 +416,7 @@ export function ReviewsSection({
           })
         );
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Photo upload failed.";
-        setFeedback({ type: "error", text: msg });
+        setAlertError(formatUserError(err, "upload"));
         const ids = new Set(placeholders.map((p) => p.localId));
         updateDraftMedia((prev) => prev.filter((m) => !ids.has(m.localId)));
       }
@@ -436,14 +435,14 @@ export function ReviewsSection({
     if (!file) return;
 
     if (draftMedia.some((m) => m.type === "video")) {
-      setFeedback({
-        type: "error",
-        text: "You can attach 1 video per review.",
-      });
+      setAlertError(
+        formatUserError("You can attach 1 video per review.", "upload")
+      );
       return;
     }
 
-    setFeedback(null);
+    setAlertError(null);
+    setSuccessMsg(null);
     const localId = `vid-${Date.now()}`;
     const previewUrl = URL.createObjectURL(file);
 
@@ -517,8 +516,7 @@ export function ReviewsSection({
           )
         );
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Video upload failed.";
-        setFeedback({ type: "error", text: msg });
+        setAlertError(formatUserError(err, "upload"));
         updateDraftMedia((prev) => prev.filter((m) => m.localId !== localId));
       }
     })();
@@ -541,7 +539,8 @@ export function ReviewsSection({
     e.preventDefault();
     if (!currentUser) return;
 
-    setFeedback(null);
+    setAlertError(null);
+    setSuccessMsg(null);
     setSubmitting(true);
 
     try {
@@ -571,10 +570,9 @@ export function ReviewsSection({
       };
 
       if (!res.ok || !data.review) {
-        setFeedback({
-          type: "error",
-          text: data.error || "Could not submit your review.",
-        });
+        setAlertError(
+          formatUserError(data.error || "Could not submit your review.", "review")
+        );
         return;
       }
 
@@ -584,15 +582,9 @@ export function ReviewsSection({
       setRating(5);
       updateDraftMedia(() => []);
       setComposerOpen(false);
-      setFeedback({
-        type: "success",
-        text: "Thank you! Your review has been published.",
-      });
-    } catch {
-      setFeedback({
-        type: "error",
-        text: "Network error while publishing review.",
-      });
+      setSuccessMsg("Thank you! Your review has been published.");
+    } catch (err) {
+      setAlertError(formatUserError(err, "review"));
     } finally {
       setSubmitting(false);
     }
@@ -701,18 +693,12 @@ export function ReviewsSection({
           </div>
         )}
 
-        {feedback && (
-          <div
-            className={`mt-4 flex items-center justify-between rounded-xl border px-4 py-3 text-xs sm:text-sm ${
-              feedback.type === "error"
-                ? "border-red-500/40 bg-red-950/30 text-red-200"
-                : "border-emerald-500/40 bg-emerald-950/30 text-emerald-200"
-            }`}
-          >
-            <span>{feedback.text}</span>
+        {successMsg && (
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-950/30 px-4 py-3 text-xs text-emerald-200 sm:text-sm">
+            <span>{successMsg}</span>
             <button
               type="button"
-              onClick={() => setFeedback(null)}
+              onClick={() => setSuccessMsg(null)}
               aria-label="Dismiss"
               className="opacity-70 hover:opacity-100"
             >
@@ -906,6 +892,12 @@ export function ReviewsSection({
                   />
                 </label>
 
+                <UserAlertBanner
+                  variant="inline"
+                  error={alertError}
+                  onDismiss={() => setAlertError(null)}
+                />
+
                 <div className="flex justify-end gap-2.5">
                   <button
                     type="button"
@@ -1091,6 +1083,12 @@ export function ReviewsSection({
           </div>
         </div>
       )}
+
+      <UserAlertBanner
+        variant="floating"
+        error={alertError}
+        onDismiss={() => setAlertError(null)}
+      />
     </section>
   );
 }

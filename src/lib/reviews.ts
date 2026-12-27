@@ -200,6 +200,12 @@ export async function createProductReview(params: {
 
   if (error || !data) {
     const msg = error?.message || "Could not save review.";
+    if (error?.code === "42501" || msg.includes("permission denied")) {
+      return {
+        error:
+          "Permission denied for table product_reviews. Run `grant all privileges on table public.product_reviews to service_role;` in Supabase SQL Editor.",
+      };
+    }
     if (
       error?.code === "PGRST205" ||
       error?.code === "42P01" ||

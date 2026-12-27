@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, LogOut, Package, Phone, Shield, User } from "lucide-react";
 import { IndianPhoneInput } from "@/components/IndianPhoneInput";
+import { UserAlertBanner } from "@/components/UserAlertBanner";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
   extractIndianDigits,
@@ -12,6 +13,7 @@ import {
   getOrderPaymentSplit,
   normalizeIndianPhone,
 } from "@/lib/constants";
+import { formatUserError, type UserFriendlyError } from "@/lib/friendly-error";
 import { createClient } from "@/lib/supabase/client";
 import type { AuthUserSummary, Order } from "@/types";
 
@@ -29,7 +31,7 @@ export function AccountClient({
   );
   const [savingPhone, setSavingPhone] = useState(false);
   const [phoneSaved, setPhoneSaved] = useState(false);
-  const [phoneError, setPhoneError] = useState("");
+  const [phoneError, setPhoneError] = useState<UserFriendlyError | null>(null);
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -42,12 +44,17 @@ export function AccountClient({
 
   async function handleSavePhone(e: React.FormEvent) {
     e.preventDefault();
-    setPhoneError("");
+    setPhoneError(null);
     setPhoneSaved(false);
 
     const normalizedPhone = normalizeIndianPhone(phoneInput);
     if (!normalizedPhone) {
-      setPhoneError("Please enter a valid 10-digit Indian mobile number.");
+      setPhoneError(
+        formatUserError(
+          "Please enter a valid 10-digit Indian mobile number.",
+          "profile"
+        )
+      );
       return;
     }
 
@@ -61,12 +68,16 @@ export function AccountClient({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setPhoneError(data.error || "Could not save phone number.");
+        setPhoneError(
+          formatUserError(data.error || "Could not save phone number.", "profile")
+        );
       } else {
         setPhoneSaved(true);
       }
     } catch {
-      setPhoneError("Could not save phone number.");
+      setPhoneError(
+        formatUserError("Network error saving phone number.", "profile")
+      );
     }
     setSavingPhone(false);
   }
@@ -182,9 +193,18 @@ export function AccountClient({
           </button>
         </div>
       </form>
-      {phoneError && (
-        <p className="mt-2 text-xs text-red-300">{phoneError}</p>
-      )}
+      <div className="mt-3">
+        <UserAlertBanner
+          variant="inline"
+          error={phoneError}
+          onDismiss={() => setPhoneError(null)}
+        />
+      </div>
+      <UserAlertBanner
+        variant="floating"
+        error={phoneError}
+        onDismiss={() => setPhoneError(null)}
+      />
 
       <div className="mt-6">
         <h2 className="font-display text-xl font-bold uppercase text-[#ead09a]">
