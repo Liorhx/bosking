@@ -107,12 +107,13 @@ function sendXhrFormData<T>(params: {
   url: string;
   formData: FormData;
   headers?: Record<string, string>;
+  timeoutMs?: number;
   onProgress?: (pct: number) => void;
 }): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", params.url);
-    xhr.timeout = 90000;
+    xhr.timeout = params.timeoutMs ?? 35000;
     if (params.headers) {
       for (const [k, v] of Object.entries(params.headers)) {
         xhr.setRequestHeader(k, v);
@@ -142,13 +143,14 @@ function sendXhrFormData<T>(params: {
       }
     };
     xhr.onerror = () =>
-      reject(new Error("Network connection reset during upload. Retrying..."));
-    xhr.ontimeout = () => reject(new Error("Upload timed out. Please retry."));
+      reject(new Error("Connection reset while uploading. Check network and retry."));
+    xhr.ontimeout = () =>
+      reject(new Error("Upload timed out due to slow connection. Try a smaller file."));
     xhr.send(params.formData);
   });
 }
 
-async function withRetries<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
+async function withRetries<T>(fn: () => Promise<T>, attempts = 2): Promise<T> {
   let lastErr: unknown;
   for (let i = 0; i < attempts; i += 1) {
     try {
@@ -156,11 +158,19 @@ async function withRetries<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
     } catch (err) {
       lastErr = err;
       if (i < attempts - 1) {
-        await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
       }
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error("Upload failed.");
+}
+
+interface UploadSignature {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  folder: string;
+  signature: string;
 }
 
 export function ReviewsSection({
@@ -249,11 +259,38 @@ export function ReviewsSection({
     return Math.round((total / visibleReviews.length) * 10) / 10;
   }, [visibleReviews]);
 
+  const getUploadSignature = useCallback(
+    async (resourceType: "image" | "video"): Promise<UploadSignature> => {
+      const sigRes = await fetch("/api/reviews/upload-signature", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resourceType }),
+      });
+      const sigData = (await sigRes.json()) as Partial<UploadSignature> & {
+        error?: string;
+      };
+      if (!sigRes.ok || !sigData.signature || !sigData.cloudName) {
+        throw new Error(
+          sigData.error || "Could not authorize Cloudinary media upload."
+        );
+      }
+      return {
+        cloudName: sigData.cloudName,
+        apiKey: sigData.apiKey || "",
+        timestamp: sigData.timestamp || 0,
+        folder: sigData.folder || "boskin-reviews",
+        signature: sigData.signature,
+      };
+    },
+    []
+  );
+
   const uploadToCloudinary = useCallback(
     async (
       blob: Blob,
       filename: string,
       resourceType: "image" | "video",
+      sharedSig?: UploadSignature,
       onProgress?: (pct: number) => void
     ): Promise<{
       url: string;
@@ -262,56 +299,15 @@ export function ReviewsSection({
       height?: number;
       bytes?: number;
     }> => {
-      // Files <= 3.8MB go via same-origin API proxy first (avoids browser ERR_CONNECTION_RESET on Cloudinary)
-      if (blob.size <= PROXY_UPLOAD_LIMIT_BYTES) {
-        const proxyForm = new FormData();
-        proxyForm.append("file", blob, filename);
-        proxyForm.append("resourceType", resourceType);
-        return withRetries(
-          () =>
-            sendXhrFormData<{
-              url: string;
-              posterUrl?: string;
-              width?: number;
-              height?: number;
-              bytes?: number;
-            }>({
-              url: "/api/reviews/upload",
-              formData: proxyForm,
-              onProgress,
-            }),
-          2
-        );
-      }
-
-      const sigRes = await fetch("/api/reviews/upload-signature", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resourceType }),
-      });
-      const sigData = (await sigRes.json()) as {
-        error?: string;
-        cloudName?: string;
-        apiKey?: string;
-        timestamp?: number;
-        folder?: string;
-        signature?: string;
-      };
-
-      if (!sigRes.ok || !sigData.signature || !sigData.cloudName) {
-        throw new Error(
-          sigData.error || "Could not authorize Cloudinary media upload."
-        );
-      }
-
+      const sigData = sharedSig || (await getUploadSignature(resourceType));
       const endpoint = `https://api.cloudinary.com/v1_1/${sigData.cloudName}/${resourceType}/upload`;
       const buildBaseForm = (chunk: Blob) => {
         const form = new FormData();
         form.append("file", chunk, filename);
-        form.append("api_key", sigData.apiKey || "");
-        form.append("timestamp", String(sigData.timestamp || ""));
-        form.append("folder", sigData.folder || "boskin-reviews");
-        form.append("signature", sigData.signature || "");
+        form.append("api_key", sigData.apiKey);
+        form.append("timestamp", String(sigData.timestamp));
+        form.append("folder", sigData.folder);
+        form.append("signature", sigData.signature);
         return form;
       };
 
@@ -322,64 +318,88 @@ export function ReviewsSection({
         bytes?: number;
       };
 
-      let uploadJson: CloudinaryResponse = {};
-      if (blob.size > CLOUDINARY_CHUNK_BYTES) {
-        const uniqueUploadId = `bskn-${Date.now()}-${Math.random()
-          .toString(36)
-          .slice(2, 8)}`;
-        const totalChunks = Math.ceil(blob.size / CLOUDINARY_CHUNK_BYTES);
-        for (let i = 0; i < totalChunks; i += 1) {
-          const start = i * CLOUDINARY_CHUNK_BYTES;
-          const end = Math.min(start + CLOUDINARY_CHUNK_BYTES, blob.size);
-          const chunk = blob.slice(start, end);
+      try {
+        let uploadJson: CloudinaryResponse = {};
+        if (blob.size > CLOUDINARY_CHUNK_BYTES) {
+          const uniqueUploadId = `bskn-${Date.now()}-${Math.random()
+            .toString(36)
+            .slice(2, 8)}`;
+          const totalChunks = Math.ceil(blob.size / CLOUDINARY_CHUNK_BYTES);
+          for (let i = 0; i < totalChunks; i += 1) {
+            const start = i * CLOUDINARY_CHUNK_BYTES;
+            const end = Math.min(start + CLOUDINARY_CHUNK_BYTES, blob.size);
+            const chunk = blob.slice(start, end);
+            uploadJson = await withRetries(
+              () =>
+                sendXhrFormData<CloudinaryResponse>({
+                  url: endpoint,
+                  formData: buildBaseForm(chunk),
+                  timeoutMs: 45000,
+                  headers: {
+                    "X-Unique-Upload-Id": uniqueUploadId,
+                    "Content-Range": `bytes ${start}-${end - 1}/${blob.size}`,
+                  },
+                  onProgress: (chunkPct) => {
+                    const overall = Math.round(
+                      ((i + chunkPct / 100) / totalChunks) * 100
+                    );
+                    onProgress?.(overall);
+                  },
+                }),
+              2
+            );
+          }
+        } else {
           uploadJson = await withRetries(
             () =>
               sendXhrFormData<CloudinaryResponse>({
                 url: endpoint,
-                formData: buildBaseForm(chunk),
-                headers: {
-                  "X-Unique-Upload-Id": uniqueUploadId,
-                  "Content-Range": `bytes ${start}-${end - 1}/${blob.size}`,
-                },
-                onProgress: (chunkPct) => {
-                  const overall = Math.round(
-                    ((i + chunkPct / 100) / totalChunks) * 100
-                  );
-                  onProgress?.(overall);
-                },
+                formData: buildBaseForm(blob),
+                timeoutMs: 30000,
+                onProgress,
               }),
-            3
+            2
           );
         }
-      } else {
-        uploadJson = await withRetries(
-          () =>
-            sendXhrFormData<CloudinaryResponse>({
-              url: endpoint,
-              formData: buildBaseForm(blob),
-              onProgress,
-            }),
-          3
+
+        if (!uploadJson.secure_url) {
+          throw new Error("Cloudinary upload failed.");
+        }
+
+        const optimized = optimizeCloudinaryDeliveryUrl(
+          uploadJson.secure_url,
+          resourceType
         );
+        return {
+          url: optimized.url,
+          posterUrl: optimized.posterUrl,
+          width: uploadJson.width,
+          height: uploadJson.height,
+          bytes: uploadJson.bytes,
+        };
+      } catch (directErr) {
+        // Fallback through same-origin API only if direct browser->Cloudinary failed & file <= 3.8MB
+        if (blob.size <= PROXY_UPLOAD_LIMIT_BYTES) {
+          const proxyForm = new FormData();
+          proxyForm.append("file", blob, filename);
+          proxyForm.append("resourceType", resourceType);
+          return sendXhrFormData<{
+            url: string;
+            posterUrl?: string;
+            width?: number;
+            height?: number;
+            bytes?: number;
+          }>({
+            url: "/api/reviews/upload",
+            formData: proxyForm,
+            timeoutMs: 30000,
+            onProgress,
+          });
+        }
+        throw directErr;
       }
-
-      if (!uploadJson.secure_url) {
-        throw new Error("Cloudinary upload failed.");
-      }
-
-      const optimized = optimizeCloudinaryDeliveryUrl(
-        uploadJson.secure_url,
-        resourceType
-      );
-      return {
-        url: optimized.url,
-        posterUrl: optimized.posterUrl,
-        width: uploadJson.width,
-        height: uploadJson.height,
-        bytes: uploadJson.bytes,
-      };
     },
-    []
+    [getUploadSignature]
   );
 
   const handleImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -403,13 +423,18 @@ export function ReviewsSection({
     try {
       const selected = files.slice(0, remainingSlots);
       setUploadStatus(`Compressing ${selected.length} photo(s)...`);
+      const [sig, compressedList] = await Promise.all([
+        getUploadSignature("image"),
+        Promise.all(selected.map((file) => compressReviewImage(file))),
+      ]);
+
       const uploadedItems = await Promise.all(
-        selected.map(async (file) => {
-          const compressed = await compressReviewImage(file);
+        compressedList.map(async (compressed) => {
           const uploaded = await uploadToCloudinary(
             compressed.file,
             compressed.filename,
             "image",
+            sig,
             (pct) =>
               setUploadStatus(
                 `Uploading photo (${formatBytes(
@@ -462,14 +487,18 @@ export function ReviewsSection({
 
     try {
       setUploadStatus("Preparing video...");
-      const compressed = await compressReviewVideo(file, (pct) => {
-        setUploadStatus(`Compressing video (${pct}%)...`);
-      });
+      const [sig, compressed] = await Promise.all([
+        getUploadSignature("video"),
+        compressReviewVideo(file, (pct) => {
+          setUploadStatus(`Compressing video (${pct}%)...`);
+        }),
+      ]);
 
       const uploaded = await uploadToCloudinary(
         compressed.file,
         compressed.filename,
         "video",
+        sig,
         (pct) =>
           setUploadStatus(
             `Uploading video (${formatBytes(

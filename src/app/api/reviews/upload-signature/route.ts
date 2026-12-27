@@ -1,13 +1,21 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { getCurrentUserSummary } from "@/lib/auth-server";
-import { isCloudinaryConfigured } from "@/lib/env";
+import { isCloudinaryConfigured, isSupabaseConfigured } from "@/lib/env";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
-  const user = await getCurrentUserSummary();
-  if (!user) {
+  if (isSupabaseConfigured()) {
+    const supabase = await createServerSupabase();
+    const { data } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
+    if (!data.user) {
+      return NextResponse.json(
+        { error: "Please sign in with Google or Email before uploading media." },
+        { status: 401 }
+      );
+    }
+  } else {
     return NextResponse.json(
-      { error: "Please sign in with Google or Email before uploading review media." },
+      { error: "Please sign in before uploading media." },
       { status: 401 }
     );
   }
@@ -34,7 +42,6 @@ export async function POST(request: Request) {
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = "boskin-reviews";
 
-  // Parameters sorted alphabetically per Cloudinary signing specification
   const paramsToSign = `folder=${folder}&timestamp=${timestamp}`;
   const signature = crypto
     .createHash("sha1")

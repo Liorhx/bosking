@@ -1,3 +1,4 @@
+import dns from "node:dns";
 import { unstable_cache } from "next/cache";
 import {
   addLocalReview,
@@ -7,6 +8,19 @@ import {
 import { isSupabaseAdminConfigured } from "@/lib/env";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import type { ProductReview, ReviewMediaItem } from "@/types";
+
+try {
+  dns.setDefaultResultOrder("ipv4first");
+} catch {
+  // ignore if unsupported in edge runtime
+}
+
+async function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | null> {
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}
 
 export interface ReviewStats {
   averageRating: number;
@@ -67,25 +81,30 @@ const getCachedReviews = unstable_cache(
       return { reviews: getLocalReviews(), tableMissing: false };
     }
 
-    const { data, error } = await admin
-      .from("product_reviews")
-      .select(
-        "id, product_slug, product_name, user_id, author_name, author_avatar_url, rating, title, comment, media, is_verified_buyer, is_approved, created_at"
-      )
-      .eq("is_approved", true)
-      .order("created_at", { ascending: false })
-      .limit(100);
+    const result = await withTimeout(
+      admin
+        .from("product_reviews")
+        .select(
+          "id, product_slug, product_name, user_id, author_name, author_avatar_url, rating, title, comment, media, is_verified_buyer, is_approved, created_at"
+        )
+        .eq("is_approved", true)
+        .order("created_at", { ascending: false })
+        .limit(100),
+      2500
+    );
 
-    if (error) {
-      const missing =
-        error.code === "PGRST205" ||
-        error.code === "42P01" ||
-        error.message.includes("schema cache");
+    if (!result || result.error) {
+      const missing = Boolean(
+        result?.error &&
+          (result.error.code === "PGRST205" ||
+            result.error.code === "42P01" ||
+            result.error.message.includes("schema cache"))
+      );
       return { reviews: getLocalReviews(), tableMissing: missing };
     }
 
     return {
-      reviews: (data || []).map((row) =>
+      reviews: (result.data || []).map((row) =>
         sanitizeReviewRow(row as Record<string, unknown>)
       ),
       tableMissing: false,

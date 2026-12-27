@@ -8,11 +8,11 @@ export interface CompressedMediaResult {
   wasCompressed: boolean;
 }
 
-const MAX_IMAGE_EDGE = 1080;
-const MAX_VIDEO_EDGE = 540;
-const MAX_VIDEO_DURATION_SEC = 60;
-const MAX_RAW_VIDEO_BYTES = 60 * 1024 * 1024;
-const CLIENT_COMPRESS_VIDEO_ABOVE_BYTES = 12 * 1024 * 1024;
+const MAX_IMAGE_EDGE = 960;
+const MAX_VIDEO_EDGE = 480;
+const MAX_VIDEO_DURATION_SEC = 45;
+const MAX_RAW_VIDEO_BYTES = 45 * 1024 * 1024;
+const CLIENT_COMPRESS_VIDEO_ABOVE_BYTES = 8 * 1024 * 1024;
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -81,10 +81,10 @@ export async function compressReviewImage(
 
     const blob =
       (await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/webp", 0.78)
+        canvas.toBlob(resolve, "image/webp", 0.75)
       )) ||
       (await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/jpeg", 0.78)
+        canvas.toBlob(resolve, "image/jpeg", 0.75)
       ));
 
     if (!blob || blob.size >= file.size) {
@@ -136,7 +136,7 @@ export async function compressReviewVideo(
   onProgress?: (pct: number) => void
 ): Promise<CompressedMediaResult> {
   if (file.size > MAX_RAW_VIDEO_BYTES) {
-    throw new Error("Video must be 60 MB or smaller.");
+    throw new Error("Video must be 45 MB or smaller. Trim clip and retry.");
   }
 
   const objectUrl = URL.createObjectURL(file);
@@ -211,7 +211,7 @@ export async function compressReviewVideo(
     const chunks: BlobPart[] = [];
     const recorder = new MediaRecorder(canvasStream, {
       mimeType,
-      videoBitsPerSecond: 650_000,
+      videoBitsPerSecond: 500_000,
       audioBitsPerSecond: 64_000,
     });
 

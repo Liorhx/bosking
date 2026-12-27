@@ -1,14 +1,31 @@
 import crypto from "node:crypto";
+import dns from "node:dns";
 import { NextResponse } from "next/server";
-import { getCurrentUserSummary } from "@/lib/auth-server";
-import { isCloudinaryConfigured } from "@/lib/env";
+import { isCloudinaryConfigured, isSupabaseConfigured } from "@/lib/env";
 import { optimizeCloudinaryDeliveryUrl } from "@/lib/media-compressor";
+import { createServerSupabase } from "@/lib/supabase/server";
+
+try {
+  dns.setDefaultResultOrder("ipv4first");
+} catch {
+  // ignore in non-Node runtimes
+}
 
 const MAX_PROXY_UPLOAD_BYTES = 4.2 * 1024 * 1024;
 
 export async function POST(request: Request) {
-  const user = await getCurrentUserSummary();
-  if (!user) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json(
+      { error: "Authentication is not configured." },
+      { status: 401 }
+    );
+  }
+
+  const supabase = await createServerSupabase();
+  const { data: authData } = (await supabase?.auth.getUser()) ?? {
+    data: { user: null },
+  };
+  if (!authData.user) {
     return NextResponse.json(
       { error: "Please sign in with Google or Email before uploading media." },
       { status: 401 }
@@ -75,6 +92,7 @@ export async function POST(request: Request) {
       {
         method: "POST",
         body: outgoing,
+        signal: AbortSignal.timeout(25000),
       }
     );
 
