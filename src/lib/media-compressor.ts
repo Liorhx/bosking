@@ -8,11 +8,11 @@ export interface CompressedMediaResult {
   wasCompressed: boolean;
 }
 
-const MAX_IMAGE_EDGE = 1400;
-const MAX_VIDEO_EDGE = 720;
+const MAX_IMAGE_EDGE = 1080;
+const MAX_VIDEO_EDGE = 540;
 const MAX_VIDEO_DURATION_SEC = 60;
 const MAX_RAW_VIDEO_BYTES = 60 * 1024 * 1024;
-const SKIP_VIDEO_COMPRESSION_UNDER_BYTES = 2.5 * 1024 * 1024;
+const CLIENT_COMPRESS_VIDEO_ABOVE_BYTES = 12 * 1024 * 1024;
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -25,15 +25,19 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
 
 function loadVideoMetadata(
   src: string
-): Promise<{ video: HTMLVideoElement; width: number; height: number; duration: number }> {
+): Promise<{
+  video: HTMLVideoElement;
+  width: number;
+  height: number;
+  duration: number;
+}> {
   return new Promise((resolve, reject) => {
     const video = document.createElement("video");
-    video.preload = "auto";
+    video.preload = "metadata";
     video.muted = true;
     video.playsInline = true;
 
-    const cleanupError = () => reject(new Error("Could not read video file."));
-    video.onerror = cleanupError;
+    video.onerror = () => reject(new Error("Could not read video file."));
     video.onloadedmetadata = () => {
       resolve({
         video,
@@ -77,10 +81,10 @@ export async function compressReviewImage(
 
     const blob =
       (await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/webp", 0.82)
+        canvas.toBlob(resolve, "image/webp", 0.78)
       )) ||
       (await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/jpeg", 0.82)
+        canvas.toBlob(resolve, "image/jpeg", 0.78)
       ));
 
     if (!blob || blob.size >= file.size) {
@@ -132,7 +136,7 @@ export async function compressReviewVideo(
   onProgress?: (pct: number) => void
 ): Promise<CompressedMediaResult> {
   if (file.size > MAX_RAW_VIDEO_BYTES) {
-    throw new Error("Video must be 60 MB or smaller before compression.");
+    throw new Error("Video must be 60 MB or smaller.");
   }
 
   const objectUrl = URL.createObjectURL(file);
@@ -146,21 +150,17 @@ export async function compressReviewVideo(
       );
     }
 
-    const scale = Math.min(1, MAX_VIDEO_EDGE / Math.max(width, height));
-    const targetW = Math.max(2, Math.round((width * scale) / 2) * 2);
-    const targetH = Math.max(2, Math.round((height * scale) / 2) * 2);
-
     const mimeType = getSupportedRecorderMimeType();
     const canCaptureCanvas =
       typeof HTMLCanvasElement !== "undefined" &&
       "captureStream" in HTMLCanvasElement.prototype;
 
-    const shouldSkipCompression =
-      (file.size <= SKIP_VIDEO_COMPRESSION_UNDER_BYTES && scale === 1) ||
+    // Skip slow real-time JS re-encoding for clips <= 12MB; Cloudinary compresses server-side via vc_auto,q_auto
+    if (
+      file.size <= CLIENT_COMPRESS_VIDEO_ABOVE_BYTES ||
       !mimeType ||
-      !canCaptureCanvas;
-
-    if (shouldSkipCompression) {
+      !canCaptureCanvas
+    ) {
       onProgress?.(100);
       return {
         file,
@@ -172,6 +172,10 @@ export async function compressReviewVideo(
         wasCompressed: false,
       };
     }
+
+    const scale = Math.min(1, MAX_VIDEO_EDGE / Math.max(width, height));
+    const targetW = Math.max(2, Math.round((width * scale) / 2) * 2);
+    const targetH = Math.max(2, Math.round((height * scale) / 2) * 2);
 
     const canvas = document.createElement("canvas");
     canvas.width = targetW;
@@ -200,17 +204,18 @@ export async function compressReviewVideo(
           canvasStream.addTrack(audioTrack);
         }
       } catch {
-        // Proceed with video-only track if audio stream cannot be captured
+        // Proceed without audio track if browser restricts capture
       }
     }
 
     const chunks: BlobPart[] = [];
     const recorder = new MediaRecorder(canvasStream, {
       mimeType,
-      videoBitsPerSecond: 850_000,
-      audioBitsPerSecond: 96_000,
+      videoBitsPerSecond: 650_000,
+      audioBitsPerSecond: 64_000,
     });
 
+    const maxWaitMs = Math.max(15000, (duration || 30) * 1400 + 4000);
     const recordedBlob = await new Promise<Blob>((resolve, reject) => {
       let rafId = 0;
       let finished = false;
@@ -218,11 +223,14 @@ export async function compressReviewVideo(
       const finish = () => {
         if (finished) return;
         finished = true;
+        clearTimeout(timeoutId);
         cancelAnimationFrame(rafId);
         if (recorder.state !== "inactive") {
           recorder.stop();
         }
       };
+
+      const timeoutId = window.setTimeout(finish, maxWaitMs);
 
       recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) {
@@ -233,6 +241,7 @@ export async function compressReviewVideo(
         resolve(new Blob(chunks, { type: mimeType }));
       };
       recorder.onerror = () => {
+        clearTimeout(timeoutId);
         cancelAnimationFrame(rafId);
         reject(new Error("Video compression failed."));
       };
@@ -303,19 +312,25 @@ export function optimizeCloudinaryDeliveryUrl(
   secureUrl: string,
   type: "image" | "video"
 ): { url: string; posterUrl?: string } {
-  if (!secureUrl.includes("res.cloudinary.com") || !secureUrl.includes("/upload/")) {
+  if (
+    !secureUrl.includes("res.cloudinary.com") ||
+    !secureUrl.includes("/upload/")
+  ) {
     return { url: secureUrl };
   }
 
   if (type === "image") {
     return {
-      url: secureUrl.replace("/upload/", "/upload/f_auto,q_auto:good,w_1000,c_limit/"),
+      url: secureUrl.replace(
+        "/upload/",
+        "/upload/f_auto,q_auto:good,w_1000,c_limit/"
+      ),
     };
   }
 
   const optimizedVideoUrl = secureUrl.replace(
     "/upload/",
-    "/upload/vc_auto,q_auto:good,w_720,c_limit/"
+    "/upload/vc_auto,q_auto:eco,w_720,c_limit/"
   );
   const posterUrl = secureUrl
     .replace("/upload/", "/upload/so_0,f_jpg,q_auto,w_480,c_limit/")

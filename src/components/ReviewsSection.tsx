@@ -100,6 +100,69 @@ function StarRow({
   );
 }
 
+const PROXY_UPLOAD_LIMIT_BYTES = 3.8 * 1024 * 1024;
+const CLOUDINARY_CHUNK_BYTES = 6 * 1024 * 1024;
+
+function sendXhrFormData<T>(params: {
+  url: string;
+  formData: FormData;
+  headers?: Record<string, string>;
+  onProgress?: (pct: number) => void;
+}): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", params.url);
+    xhr.timeout = 90000;
+    if (params.headers) {
+      for (const [k, v] of Object.entries(params.headers)) {
+        xhr.setRequestHeader(k, v);
+      }
+    }
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        params.onProgress?.(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || "{}") as T & {
+          error?: string | { message?: string };
+        };
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(parsed);
+        } else {
+          const msg =
+            typeof parsed.error === "string"
+              ? parsed.error
+              : parsed.error?.message || `Upload failed (${xhr.status}).`;
+          reject(new Error(msg));
+        }
+      } catch {
+        reject(new Error(`Upload failed (${xhr.status}).`));
+      }
+    };
+    xhr.onerror = () =>
+      reject(new Error("Network connection reset during upload. Retrying..."));
+    xhr.ontimeout = () => reject(new Error("Upload timed out. Please retry."));
+    xhr.send(params.formData);
+  });
+}
+
+async function withRetries<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
+  let lastErr: unknown;
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+      }
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("Upload failed.");
+}
+
 export function ReviewsSection({
   initialReviews,
   products,
@@ -190,7 +253,8 @@ export function ReviewsSection({
     async (
       blob: Blob,
       filename: string,
-      resourceType: "image" | "video"
+      resourceType: "image" | "video",
+      onProgress?: (pct: number) => void
     ): Promise<{
       url: string;
       posterUrl?: string;
@@ -198,6 +262,28 @@ export function ReviewsSection({
       height?: number;
       bytes?: number;
     }> => {
+      // Files <= 3.8MB go via same-origin API proxy first (avoids browser ERR_CONNECTION_RESET on Cloudinary)
+      if (blob.size <= PROXY_UPLOAD_LIMIT_BYTES) {
+        const proxyForm = new FormData();
+        proxyForm.append("file", blob, filename);
+        proxyForm.append("resourceType", resourceType);
+        return withRetries(
+          () =>
+            sendXhrFormData<{
+              url: string;
+              posterUrl?: string;
+              width?: number;
+              height?: number;
+              bytes?: number;
+            }>({
+              url: "/api/reviews/upload",
+              formData: proxyForm,
+              onProgress,
+            }),
+          2
+        );
+      }
+
       const sigRes = await fetch("/api/reviews/upload-signature", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -218,29 +304,67 @@ export function ReviewsSection({
         );
       }
 
-      const form = new FormData();
-      form.append("file", blob, filename);
-      form.append("api_key", sigData.apiKey || "");
-      form.append("timestamp", String(sigData.timestamp || ""));
-      form.append("folder", sigData.folder || "boskin-reviews");
-      form.append("signature", sigData.signature);
+      const endpoint = `https://api.cloudinary.com/v1_1/${sigData.cloudName}/${resourceType}/upload`;
+      const buildBaseForm = (chunk: Blob) => {
+        const form = new FormData();
+        form.append("file", chunk, filename);
+        form.append("api_key", sigData.apiKey || "");
+        form.append("timestamp", String(sigData.timestamp || ""));
+        form.append("folder", sigData.folder || "boskin-reviews");
+        form.append("signature", sigData.signature || "");
+        return form;
+      };
 
-      const uploadRes = await fetch(
-        `https://api.cloudinary.com/v1_1/${sigData.cloudName}/${resourceType}/upload`,
-        { method: "POST", body: form }
-      );
-      const uploadJson = (await uploadRes.json()) as {
+      type CloudinaryResponse = {
         secure_url?: string;
         width?: number;
         height?: number;
         bytes?: number;
-        error?: { message?: string };
       };
 
-      if (!uploadRes.ok || !uploadJson.secure_url) {
-        throw new Error(
-          uploadJson.error?.message || "Cloudinary upload failed."
+      let uploadJson: CloudinaryResponse = {};
+      if (blob.size > CLOUDINARY_CHUNK_BYTES) {
+        const uniqueUploadId = `bskn-${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2, 8)}`;
+        const totalChunks = Math.ceil(blob.size / CLOUDINARY_CHUNK_BYTES);
+        for (let i = 0; i < totalChunks; i += 1) {
+          const start = i * CLOUDINARY_CHUNK_BYTES;
+          const end = Math.min(start + CLOUDINARY_CHUNK_BYTES, blob.size);
+          const chunk = blob.slice(start, end);
+          uploadJson = await withRetries(
+            () =>
+              sendXhrFormData<CloudinaryResponse>({
+                url: endpoint,
+                formData: buildBaseForm(chunk),
+                headers: {
+                  "X-Unique-Upload-Id": uniqueUploadId,
+                  "Content-Range": `bytes ${start}-${end - 1}/${blob.size}`,
+                },
+                onProgress: (chunkPct) => {
+                  const overall = Math.round(
+                    ((i + chunkPct / 100) / totalChunks) * 100
+                  );
+                  onProgress?.(overall);
+                },
+              }),
+            3
+          );
+        }
+      } else {
+        uploadJson = await withRetries(
+          () =>
+            sendXhrFormData<CloudinaryResponse>({
+              url: endpoint,
+              formData: buildBaseForm(blob),
+              onProgress,
+            }),
+          3
         );
+      }
+
+      if (!uploadJson.secure_url) {
+        throw new Error("Cloudinary upload failed.");
       }
 
       const optimized = optimizeCloudinaryDeliveryUrl(
@@ -277,21 +401,24 @@ export function ReviewsSection({
     setUploadingMedia(true);
 
     try {
-      for (const file of files.slice(0, remainingSlots)) {
-        setUploadStatus(`Compressing ${file.name}...`);
-        const compressed = await compressReviewImage(file);
-        setUploadStatus(
-          `Uploading photo (${formatBytes(compressed.compressedBytes)})...`
-        );
-        const uploaded = await uploadToCloudinary(
-          compressed.file,
-          compressed.filename,
-          "image"
-        );
-        setDraftMedia((prev) => [
-          ...prev,
-          {
-            type: "image",
+      const selected = files.slice(0, remainingSlots);
+      setUploadStatus(`Compressing ${selected.length} photo(s)...`);
+      const uploadedItems = await Promise.all(
+        selected.map(async (file) => {
+          const compressed = await compressReviewImage(file);
+          const uploaded = await uploadToCloudinary(
+            compressed.file,
+            compressed.filename,
+            "image",
+            (pct) =>
+              setUploadStatus(
+                `Uploading photo (${formatBytes(
+                  compressed.compressedBytes
+                )}) · ${pct}%`
+              )
+          );
+          return {
+            type: "image" as const,
             url: uploaded.url,
             width: uploaded.width || compressed.width,
             height: uploaded.height || compressed.height,
@@ -301,9 +428,10 @@ export function ReviewsSection({
                   compressed.compressedBytes
                 )}`
               : formatBytes(compressed.compressedBytes),
-          },
-        ]);
-      }
+          };
+        })
+      );
+      setDraftMedia((prev) => [...prev, ...uploadedItems]);
       setUploadStatus(null);
     } catch (err) {
       setUploadStatus(null);
@@ -333,20 +461,21 @@ export function ReviewsSection({
     setUploadingMedia(true);
 
     try {
-      setUploadStatus("Compressing video for fast playback...");
+      setUploadStatus("Preparing video...");
       const compressed = await compressReviewVideo(file, (pct) => {
         setUploadStatus(`Compressing video (${pct}%)...`);
       });
 
-      setUploadStatus(
-        `Uploading compressed video (${formatBytes(
-          compressed.compressedBytes
-        )})...`
-      );
       const uploaded = await uploadToCloudinary(
         compressed.file,
         compressed.filename,
-        "video"
+        "video",
+        (pct) =>
+          setUploadStatus(
+            `Uploading video (${formatBytes(
+              compressed.compressedBytes
+            )}) · ${pct}%`
+          )
       );
 
       setDraftMedia((prev) => [
