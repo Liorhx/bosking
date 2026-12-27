@@ -13,6 +13,20 @@ declare global {
   }
 }
 
+function shouldSuppressPageView(pathname: string, search: string): boolean {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/auth")) {
+    return true;
+  }
+  const params = new URLSearchParams(search);
+  return (
+    params.has("code") ||
+    params.has("token") ||
+    params.has("error_description") ||
+    params.has("email") ||
+    params.has("phone")
+  );
+}
+
 export function MetaPixel() {
   const pathname = usePathname();
   const isInitialMount = useRef(true);
@@ -20,6 +34,9 @@ export function MetaPixel() {
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
+      return;
+    }
+    if (shouldSuppressPageView(pathname, window.location.search)) {
       return;
     }
     window.fbq?.("track", "PageView");
@@ -37,8 +54,16 @@ export function MetaPixel() {
           t.src=v;s=b.getElementsByTagName(e)[0];
           s.parentNode.insertBefore(t,s)}(window, document,'script',
           'https://connect.facebook.net/en_US/fbevents.js');
+          fbq('set', 'autoConfig', false, '${META_PIXEL_ID}');
           fbq('init', '${META_PIXEL_ID}');
-          fbq('track', 'PageView');
+          (function(){
+            var p = window.location.pathname || '';
+            var q = new URLSearchParams(window.location.search || '');
+            var blocked = p.indexOf('/admin') === 0 || p.indexOf('/auth') === 0 || q.has('code') || q.has('token') || q.has('error_description') || q.has('email') || q.has('phone');
+            if (!blocked) {
+              fbq('track', 'PageView');
+            }
+          })();
         `}
       </Script>
       <noscript>

@@ -16,6 +16,7 @@ import {
   formatINR,
   getTrackingStepIndex,
 } from "@/lib/constants";
+import { trackMetaPurchase } from "@/lib/meta-pixel";
 import type {
   OrderItem,
   OrderTrackingEvent,
@@ -108,6 +109,11 @@ function TrackContent() {
 
   useEffect(() => {
     if (!initialOrder) return;
+    if (initialEmail && typeof window !== "undefined") {
+      const cleaned = new URL(window.location.href);
+      cleaned.searchParams.delete("email");
+      window.history.replaceState(null, "", `${cleaned.pathname}${cleaned.search}`);
+    }
     let active = true;
     const qs = new URLSearchParams({ orderNumber: initialOrder.trim() });
     if (initialEmail.trim()) qs.set("email", initialEmail.trim());
@@ -133,6 +139,15 @@ function TrackContent() {
       active = false;
     };
   }, [initialOrder, initialEmail]);
+
+  useEffect(() => {
+    if (!justPlaced || !tracked || tracked.payment_status !== "paid") return;
+    trackMetaPurchase({
+      orderNumber: tracked.order_number,
+      valueInr: tracked.total_inr,
+      items: tracked.items,
+    });
+  }, [justPlaced, tracked]);
 
   async function handleOrderSubmit(e: React.FormEvent) {
     e.preventDefault();

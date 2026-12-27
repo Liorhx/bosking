@@ -242,7 +242,7 @@ export function AccountClient({
                 </div>
 
                 <Link
-                  href={`/track?order=${encodeURIComponent(order.order_number)}&email=${encodeURIComponent(order.customer_email)}`}
+                  href={`/track?order=${encodeURIComponent(order.order_number)}`}
                   className="shrink-0 rounded-full border border-[#c8a46b] px-5 py-2 text-center text-xs font-semibold uppercase tracking-wider text-[#ead09a] transition hover:bg-[#c8a46b] hover:text-[#0b0a09]"
                 >
                   Track

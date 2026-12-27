@@ -24,6 +24,10 @@ import {
   formatINR,
   normalizeIndianPhone,
 } from "@/lib/constants";
+import {
+  trackMetaInitiateCheckout,
+  trackMetaPurchase,
+} from "@/lib/meta-pixel";
 import { createClient } from "@/lib/supabase/client";
 import type { PaymentMethod } from "@/types";
 
@@ -236,6 +240,7 @@ export default function CheckoutPage() {
 
       const orderNumber = data.orderNumber;
       const chargeNowInr = data.payableNowInr || payableNowInr;
+      const orderTotalInr = data.totalInr || totalInr;
 
       if (!data.gateway?.razorpayOrderId || !data.gateway?.razorpayKeyId) {
         setError("Razorpay order could not be initialized.");
@@ -249,6 +254,12 @@ export default function CheckoutPage() {
         setSubmitting(false);
         return;
       }
+
+      trackMetaInitiateCheckout({
+        valueInr: orderTotalInr,
+        numItems: items.reduce((sum, i) => sum + i.quantity, 0),
+        contentIds: items.map((i) => i.slug || i.productId),
+      });
 
       const rzp = new window.Razorpay({
         key: data.gateway.razorpayKeyId,
@@ -308,11 +319,14 @@ export default function CheckoutPage() {
             setSubmitting(false);
             return;
           }
+          trackMetaPurchase({
+            orderNumber,
+            valueInr: orderTotalInr,
+            items,
+          });
           clearCart();
           router.push(
-            `/track?order=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(
-              customerEmail
-            )}&placed=1`
+            `/track?order=${encodeURIComponent(orderNumber)}&placed=1`
           );
         },
       });

@@ -15,6 +15,17 @@ export function normalizeCouponCode(raw: string): string {
   return raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 }
 
+function isMissingOptionalCouponColumnError(
+  error: { code?: string; message?: string } | null | undefined
+): boolean {
+  if (!error) return false;
+  const msg = error.message || "";
+  return (
+    (error.code === "PGRST204" || error.code === "42703" || msg.includes("schema cache")) &&
+    (msg.includes("expires_at") || msg.includes("max_uses"))
+  );
+}
+
 export function calculateCouponDiscount(
   coupon: Coupon,
   subtotalInr: number
@@ -181,7 +192,7 @@ export async function createCoupon(params: {
   }
 
   const admin = createAdminSupabase()!;
-  const payload: Record<string, unknown> = {
+  const basePayload: Record<string, unknown> = {
     code,
     discount_type: params.discountType,
     discount_value: value,
@@ -189,14 +200,31 @@ export async function createCoupon(params: {
     max_discount_inr: maxDiscount,
     is_active: true,
   };
+  const payload: Record<string, unknown> = { ...basePayload };
   if (maxUses !== null) payload.max_uses = maxUses;
   if (expiresAt !== null) payload.expires_at = expiresAt;
 
-  const { data, error } = await admin
+  let { data, error } = await admin
     .from("coupons")
     .insert(payload)
     .select("*")
     .single();
+
+  if (isMissingOptionalCouponColumnError(error)) {
+    if (maxUses !== null || expiresAt !== null) {
+      return {
+        error:
+          "To save expiry dates or usage limits, run the 3-line coupons SQL update in Supabase Dashboard → SQL Editor and reload schema.",
+      };
+    }
+    const retry = await admin
+      .from("coupons")
+      .insert(basePayload)
+      .select("*")
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     if (error.code === "23505") {
@@ -274,12 +302,35 @@ export async function updateCoupon(params: {
   }
 
   const admin = createAdminSupabase()!;
-  const { data, error } = await admin
+  let { data, error } = await admin
     .from("coupons")
     .update(patch)
     .eq("id", params.id)
     .select("*")
     .single();
+
+  if (isMissingOptionalCouponColumnError(error)) {
+    const wantsOptionalValue =
+      (patch.max_uses !== undefined && patch.max_uses !== null) ||
+      (patch.expires_at !== undefined && patch.expires_at !== null);
+    if (wantsOptionalValue) {
+      return {
+        error:
+          "Your live Supabase coupons table is missing max_uses / expires_at columns. Run the coupons ALTER TABLE lines in supabase/schema.sql inside Supabase SQL Editor.",
+      };
+    }
+    const fallbackPatch = { ...patch };
+    delete fallbackPatch.max_uses;
+    delete fallbackPatch.expires_at;
+    const retry = await admin
+      .from("coupons")
+      .update(fallbackPatch)
+      .eq("id", params.id)
+      .select("*")
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) return { error: error.message };
   return { coupon: data as Coupon };

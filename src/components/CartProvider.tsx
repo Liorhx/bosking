@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { trackMetaAddToCart } from "@/lib/meta-pixel";
 import type { CartItem } from "@/types";
 
 interface CartContextValue {
@@ -87,6 +88,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (openDrawer) {
         setIsOpen(true);
       }
+      trackMetaAddToCart({
+        contentId: item.slug || item.productId,
+        name: item.name,
+        valueInr: item.priceInr,
+        quantity: qty,
+      });
     },
     []
   );
