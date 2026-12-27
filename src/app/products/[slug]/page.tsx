@@ -6,9 +6,11 @@ import { ArrowLeft } from "lucide-react";
 import { BlendGallerySection } from "@/components/BlendGallerySection";
 import { CatalogSection } from "@/components/CatalogSection";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
+import { ReviewsSection } from "@/components/ReviewsSection";
 import { TrioBundleBuilder } from "@/components/TrioBundleBuilder";
 import { getCatalogProducts, getProductBySlug } from "@/lib/catalog";
 import { getSeoSiteUrl } from "@/lib/env";
+import { listPublicReviews } from "@/lib/reviews";
 
 export const revalidate = 300;
 
@@ -62,10 +64,24 @@ export async function generateMetadata({
   };
 }
 
-async function SuggestedSectionStream() {
-  const products = await getCatalogProducts();
+async function SuggestedSectionStream({ slug }: { slug: string }) {
+  const [products, { reviews }] = await Promise.all([
+    getCatalogProducts(),
+    listPublicReviews(),
+  ]);
   return (
     <>
+      <ReviewsSection
+        initialReviews={reviews}
+        products={products.map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          name: p.name,
+        }))}
+        defaultProductSlug={slug}
+        eyebrow="Wearer Reviews"
+        heading="Reviews & Wear Tests"
+      />
       <div className="border-t border-[#2a241d]">
         <CatalogSection
           products={products}
@@ -135,7 +151,7 @@ export default async function ProductDetailPage({
       {/* 2. Blend Formulation Images (shown directly below product details) */}
       <BlendGallerySection slug={product.slug} />
 
-      {/* 3. Suggested Signature Perfumes & Trio Bundle */}
+      {/* 3. Customer Reviews, Suggested Perfumes & Trio Bundle */}
       <Suspense
         fallback={
           <div className="mx-auto max-w-6xl px-3.5 py-7 sm:px-6 sm:py-10">
@@ -150,7 +166,7 @@ export default async function ProductDetailPage({
           </div>
         }
       >
-        <SuggestedSectionStream />
+        <SuggestedSectionStream slug={product.slug} />
       </Suspense>
     </div>
   );

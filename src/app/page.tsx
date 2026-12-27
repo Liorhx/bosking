@@ -4,11 +4,13 @@ import { Suspense } from "react";
 import { CatalogSection } from "@/components/CatalogSection";
 import { OAuthParamRedirect } from "@/components/OAuthParamRedirect";
 import { PainPointQuotes } from "@/components/PainPointQuotes";
+import { ReviewsSection } from "@/components/ReviewsSection";
 import { LuxuryHeroShowcase } from "@/components/motion/LuxuryHeroShowcase";
 import { FadeInUp } from "@/components/motion/MotionPrimitives";
 import { getCatalogProducts } from "@/lib/catalog";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import { getSeoSiteUrl } from "@/lib/env";
+import { listPublicReviews } from "@/lib/reviews";
 
 const TrioBundleBuilder = dynamicImport(
   () =>
@@ -81,6 +83,23 @@ async function CatalogAndTrioStream() {
   );
 }
 
+async function ReviewsStream() {
+  const [products, { reviews }] = await Promise.all([
+    getCatalogProducts(),
+    listPublicReviews(),
+  ]);
+  return (
+    <ReviewsSection
+      initialReviews={reviews}
+      products={products.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+      }))}
+    />
+  );
+}
+
 export default function HomePage() {
   const siteUrl = getSeoSiteUrl();
   const orgJsonLd = {
@@ -116,7 +135,12 @@ export default function HomePage() {
       {/* 5. Ingredients showcase */}
       <EditorialAtelierSection />
 
-      {/* 6. FAQs */}
+      {/* 6. Verified Customer Photo & Video Reviews */}
+      <Suspense fallback={null}>
+        <ReviewsStream />
+      </Suspense>
+
+      {/* 7. FAQs */}
       <StoreFaqSection />
 
       {/* 7. Track Order & Bulk Order Banner */}

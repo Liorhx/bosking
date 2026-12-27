@@ -6,6 +6,7 @@ import type {
   Order,
   Product,
   ProductBatch,
+  ProductReview,
   TrackingStatus,
 } from "@/types";
 
@@ -14,6 +15,7 @@ interface LocalStoreData {
   orders: Order[];
   batches: ProductBatch[];
   coupons?: Coupon[];
+  reviews?: ProductReview[];
 }
 
 const INITIAL_PRODUCTS: Product[] = [
@@ -645,4 +647,33 @@ export function incrementLocalCouponUsage(code: string): void {
       : c
   );
   writeLocalStore(store);
+}
+
+export function getLocalReviews(productSlug?: string): ProductReview[] {
+  const list = readLocalStore().reviews ?? [];
+  const sorted = [...list].sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+  if (productSlug && productSlug !== "all") {
+    return sorted.filter((r) => r.product_slug === productSlug);
+  }
+  return sorted;
+}
+
+export function addLocalReview(review: ProductReview): ProductReview {
+  const store = readLocalStore();
+  store.reviews = [review, ...(store.reviews ?? [])];
+  writeLocalStore(store);
+  return review;
+}
+
+export function deleteLocalReview(id: string): boolean {
+  const store = readLocalStore();
+  const list = store.reviews ?? [];
+  const next = list.filter((r) => r.id !== id);
+  if (next.length === list.length) return false;
+  store.reviews = next;
+  writeLocalStore(store);
+  return true;
 }

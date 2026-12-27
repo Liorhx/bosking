@@ -18,6 +18,14 @@ export function isRazorpayConfigured(): boolean {
   );
 }
 
+export function isCloudinaryConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim() &&
+      process.env.CLOUDINARY_API_KEY?.trim() &&
+      process.env.CLOUDINARY_API_SECRET?.trim()
+  );
+}
+
 export const CANONICAL_SITE_URL = "https://boskin.shop";
 
 export function getSeoSiteUrl(): string {

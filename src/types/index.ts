@@ -161,3 +161,28 @@ export interface AuthUserSummary {
   defaultAddress?: ShippingAddress | null;
   isDemo?: boolean;
 }
+
+export interface ReviewMediaItem {
+  type: "image" | "video";
+  url: string;
+  posterUrl?: string | null;
+  width?: number;
+  height?: number;
+  bytes?: number;
+}
+
+export interface ProductReview {
+  id: string;
+  product_slug: string;
+  product_name: string;
+  user_id: string | null;
+  author_name: string;
+  author_avatar_url?: string | null;
+  rating: number;
+  title?: string | null;
+  comment: string;
+  media: ReviewMediaItem[];
+  is_verified_buyer?: boolean;
+  is_approved: boolean;
+  created_at: string;
+}

@@ -444,5 +444,47 @@ on conflict (sku) do update
       price_inr = excluded.price_inr,
       compare_at_inr = excluded.compare_at_inr;
 
+-- 9. PRODUCT REVIEWS (Google / Email signed-in reviews with Cloudinary photos & videos)
+create table if not exists public.product_reviews (
+  id uuid primary key default gen_random_uuid(),
+  product_slug text not null,
+  product_name text not null,
+  user_id uuid references auth.users(id) on delete set null,
+  author_name text not null,
+  author_email text not null,
+  author_avatar_url text,
+  rating integer not null check (rating >= 1 and rating <= 5),
+  title text,
+  comment text not null,
+  media jsonb not null default '[]'::jsonb,
+  is_verified_buyer boolean not null default false,
+  is_approved boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_product_reviews_slug_created
+  on public.product_reviews (product_slug, created_at desc);
+
+alter table public.product_reviews enable row level security;
+
+drop policy if exists "Public read approved reviews" on public.product_reviews;
+create policy "Public read approved reviews" on public.product_reviews
+  for select using (is_approved = true or auth.uid() = user_id or public.is_admin());
+
+drop policy if exists "Authenticated insert own reviews" on public.product_reviews;
+create policy "Authenticated insert own reviews" on public.product_reviews
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists "Users or admin delete own reviews" on public.product_reviews;
+create policy "Users or admin delete own reviews" on public.product_reviews
+  for delete using (auth.uid() = user_id or public.is_admin());
+
+drop policy if exists "Admin manage reviews" on public.product_reviews;
+create policy "Admin manage reviews" on public.product_reviews
+  for all using (public.is_admin());
+
+grant select, insert, delete on table public.product_reviews to authenticated;
+grant select on table public.product_reviews to anon;
+
 -- Force PostgREST API schema cache reload
 notify pgrst, 'reload schema';

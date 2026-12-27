@@ -10,6 +10,8 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackError = searchParams.get("error");
+  const rawRedirect = searchParams.get("redirect") || "/account";
+  const nextPath = rawRedirect.startsWith("/") ? rawRedirect : "/account";
 
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -36,7 +38,9 @@ function LoginContent() {
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/account`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+          nextPath
+        )}`,
         scopes:
           "openid email profile https://www.googleapis.com/auth/user.phonenumbers.read",
       },
@@ -120,7 +124,7 @@ function LoginContent() {
     await fetch("/api/auth/sync-profile", { method: "POST" }).catch(() => {});
     setLoading(false);
 
-    router.push("/account");
+    router.push(nextPath);
     router.refresh();
   }
 
